@@ -1,21 +1,16 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import {
   BookOpen,
-  FacebookIcon,
-  InstagramIcon,
-  LinkedinIcon,
   Mail,
   MapPin,
   Phone,
-  Rss,
-  TwitterIcon,
   ArrowRight,
-  Heart,
-  Star,
+  ShieldCheck,
+  Loader2,
+  Check,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import {
   useMeQuery,
   useToggleNewsletterMutation,
@@ -26,236 +21,202 @@ const Footer = () => {
   const { data, isLoading: loadingUser, refetch } = useMeQuery();
   const [toggleNewsletter, { isLoading }] = useToggleNewsletterMutation();
 
-const email = (data?.user as { email?: string })?.email || "";
-
-const subscribed = (data?.user as { preferences?: { newsletterSubscribed?: boolean } })?.preferences?.newsletterSubscribed || false;
-
+  const user = data?.user as
+    | { email?: string; preferences?: { newsletterSubscribed?: boolean } }
+    | undefined;
+  const email = user?.email || "";
+  const isLoggedIn = Boolean(email);
+  const subscribed = user?.preferences?.newsletterSubscribed || false;
 
   const handleSubscribe = async () => {
     try {
       await toggleNewsletter({ subscribed: !subscribed }).unwrap();
       await refetch();
-      toast(subscribed ? "Newsletter Unsubscribed" : "Newsletter Subscribed", {
-  icon: "✨",
-});
-    } catch (error) {
-      toast.error("Something went wrong. Please try again.");
+      toast.success(
+        subscribed
+          ? "You have been unsubscribed from the newsletter."
+          : "Subscribed! Weekly book picks are on their way."
+      );
+    } catch {
+      toast.error("Unable to update preference. Please try again.");
     }
   };
 
-  const linkList = [
-    { title: "Browse Books", isNew: false },
-    { title: "Gift Cards", isNew: true },
-    { title: "Return Policy", isNew: false },
-    { title: "Terms of Service", isNew: false },
-  ];
-
-  const communityList = [
-    { title: "Book Clubs", isNew: false },
-    { title: "Author Events", isNew: true },
-    { title: "Blog & Tips", isNew: false },
-    { title: "Affiliate Program", isNew: false },
-  ];
-
-  const renderList = (items: { title: string; isNew: boolean }[]) =>
-    items.map((item, i) => (
-      <li
-        key={i}
-        className="group flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-all duration-200"
-      >
-        <ArrowRight className="w-3 h-3 text-primary opacity-0 group-hover:opacity-100 group-hover:translate-x-1 transition-all duration-200" />
-        <Button
-          variant="link"
-          className="p-0 h-auto text-sm text-inherit font-normal hover:underline hover:underline-offset-4"
-        >
-          {item.title}
-        </Button>
-        {item.isNew && (
-          <Badge
-            variant="secondary"
-            className="text-xs px-1.5 py-0.5 bg-green-100 text-green-700 border-green-200"
-          >
-            New
-          </Badge>
-        )}
-      </li>
-    ));
-
   return (
-    <footer className="bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-100 text-muted-foreground relative overflow-hidden">
-      {/* Background visuals */}
-      <div className="absolute inset-0 bg-grid-slate-100 [mask-image:linear-gradient(0deg,white,rgba(255,255,255,0.6))] opacity-20" />
-      <div className="absolute top-0 left-1/4 w-96 h-96 bg-blue-200 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-pulse" />
-      <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-200 rounded-full mix-blend-multiply filter blur-xl opacity-20 animate-pulse" />
-
-      <div className="relative z-10 pt-16 pb-0">
-        <div className="max-w-7xl mx-auto px-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-10">
-          {/* Brand */}
-          <div className="md:col-span-2 space-y-6">
+    <footer className="bg-brand-navy text-slate-300 mt-auto border-t border-slate-800/40">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-10">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8">
+          {/* Brand & Newsletter */}
+          <div className="lg:col-span-5 space-y-6">
             <div className="space-y-3">
-              <h2 className="text-3xl font-bold text-slate-800 flex items-center gap-3">
-                <div className="p-2 bg-gradient-to-br from-blue-500 to-purple-600 rounded-xl shadow-lg">
-                  <BookOpen className="w-6 h-6 text-white" />
-                </div>
-                Book Store
-              </h2>
-              <p className="text-base leading-relaxed text-slate-600 max-w-md">
-                Your gateway to timeless stories and infinite possibilities. Discover books that
-                inspire, educate, and transform your world — all in one magical place.
+              <Link to="/" className="inline-flex items-center gap-2.5 group">
+                <span className="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-400/30 flex items-center justify-center">
+                  <BookOpen className="w-5 h-5 text-amber-400" />
+                </span>
+                <span className="font-serif-display text-2xl font-semibold text-white tracking-tight">
+                  Book Store
+                </span>
+              </Link>
+              <p className="text-sm text-slate-300/90 leading-relaxed max-w-sm">
+                Curated fiction, non-fiction, business, and timeless classics delivered
+                across India. Thoughtfully packed, transparently priced.
               </p>
-
-              {/* Trust */}
-              <div className="flex items-center gap-4 pt-2">
-                <div className="flex items-center gap-1">
-                  {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="w-4 h-4 text-yellow-500 fill-yellow-500" />
-                  ))}
-                  <span className="text-sm text-slate-600 ml-1">4.9/5 (2.1k reviews)</span>
-                </div>
-              </div>
             </div>
 
-            {/* Newsletter */}
-            <div className="space-y-4 p-6 bg-white/60 backdrop-blur-sm rounded-2xl border border-white/20 shadow-lg">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-gradient-to-br from-red-500 to-pink-500 rounded-lg">
-                  <Rss className="w-4 h-4 text-white" />
-                </div>
-                <div>
-                  <p className="text-sm font-semibold text-slate-800">Stay in the Loop</p>
-                  <p className="text-xs text-slate-600">Join 50,000+ book lovers</p>
-                </div>
+            {/* Newsletter Box */}
+            <div className="p-4 rounded-xl bg-white/5 border border-white/10 max-w-md space-y-3">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-semibold text-white">Weekly Reading Digest</p>
+                {subscribed && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-300">
+                    <Check className="w-3 h-3" />
+                    Subscribed
+                  </span>
+                )}
               </div>
-              <div className="flex w-full max-w-sm items-center space-x-2">
-                <Input
-                  type="email"
-                  readOnly
-                  value={email}
-                  placeholder="Your email"
-                  className="bg-white/80 border-white/40 cursor-not-allowed"
-                />
-                <Button
-                  disabled={isLoading || loadingUser}
-                  onClick={handleSubscribe}
-                  className={`whitespace-nowrap  shadow-lg ${isLoading ? "opacity-50 cursor-not-allowed" : " cursor-pointer"} ${subscribed ? "bg-gradient-to-b from-gray-900 to-gray-500" : "bg-gradient-to-r from-blue-500 to-purple-600 hover:from-blue-600 hover:to-purple-700"}`}
+
+              {isLoggedIn ? (
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <Input
+                    type="email"
+                    readOnly
+                    value={email}
+                    aria-label="Account email"
+                    className="bg-white/10 border-white/15 text-white placeholder:text-slate-400 focus-visible:ring-amber-400/40"
+                  />
+                  <Button
+                    disabled={isLoading || loadingUser}
+                    onClick={handleSubscribe}
+                    className={`shrink-0 cursor-pointer ${
+                      subscribed
+                        ? "bg-white/15 hover:bg-white/25 text-white"
+                        : "bg-brand-amber hover:bg-brand-amber-hover text-white"
+                    }`}
+                  >
+                    {isLoading ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : subscribed ? (
+                      "Unsubscribe"
+                    ) : (
+                      "Subscribe"
+                    )}
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <p className="text-xs text-slate-300">
+                    Sign in to manage your curated weekly newsletter preferences.
+                  </p>
+                  <Button
+                    size="sm"
+                    asChild
+                    className="bg-brand-amber hover:bg-brand-amber-hover text-white shrink-0"
+                  >
+                    <Link to="/login">
+                      Sign In
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Shop Links */}
+          <div className="lg:col-span-2 space-y-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Catalog
+            </h3>
+            <ul className="space-y-2.5 text-sm">
+              {[
+                { label: "All Books", to: "/shop" },
+                { label: "Authors", to: "/authors" },
+                { label: "New Arrivals", to: "/shop?sort=publishedDate_desc" },
+                { label: "Featured Picks", to: "/shop?isFeatured=true" },
+                { label: "Bestsellers", to: "/shop?sort=popular" },
+              ].map((link) => (
+                <li key={link.label}>
+                  <Link
+                    to={link.to}
+                    className="text-slate-300 hover:text-white transition-colors"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Account Links */}
+          <div className="lg:col-span-2 space-y-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Account
+            </h3>
+            <ul className="space-y-2.5 text-sm">
+              {[
+                { label: "My Orders", to: "/orders" },
+                { label: "Shopping Cart", to: "/cart" },
+                { label: "Contact Us", to: "/contact" },
+                { label: "Sign In", to: "/login" },
+              ].map((link) => (
+                <li key={link.label}>
+                  <Link
+                    to={link.to}
+                    className="text-slate-300 hover:text-white transition-colors"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Contact Details */}
+          <div className="lg:col-span-3 space-y-4">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Support
+            </h3>
+            <ul className="space-y-3 text-sm">
+              <li>
+                <a
+                  href="tel:+919876543210"
+                  className="flex items-start gap-2.5 text-slate-300 hover:text-white transition-colors"
                 >
-                  {subscribed ? "Unsubscribe" : "Subscribe"}
-                </Button>
-              </div>
-              <p className="text-xs text-slate-500 flex items-center gap-1">
-                <Heart className="w-3 h-3 text-red-400" />
-                Get curated book recommendations, exclusive offers, and literary events.
-              </p>
-            </div>
-          </div>
-
-          {/* Lists */}
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-slate-800 flex items-center gap-2">
-              <div className="w-1 h-6 bg-gradient-to-b from-blue-500 to-purple-600 rounded-full" />
-              Learn More
-            </h3>
-            <ul className="space-y-3">{renderList(linkList)}</ul>
-          </div>
-
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-slate-800 flex items-center gap-2">
-              <div className="w-1 h-6 bg-gradient-to-b from-purple-500 to-pink-600 rounded-full" />
-              Our Community
-            </h3>
-            <ul className="space-y-3">{renderList(communityList)}</ul>
-          </div>
-
-          {/* Contact */}
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-slate-800 flex items-center gap-2">
-              <div className="w-1 h-6 bg-gradient-to-b from-green-500 to-emerald-600 rounded-full" />
-              Contact Us
-            </h3>
-            <ul className="space-y-4 text-sm">
-              <li className="flex items-center gap-3 group">
-                <div className="p-2 bg-blue-100 group-hover:bg-blue-200 rounded-lg transition-colors">
-                  <Phone className="w-4 h-4 text-blue-600" />
-                </div>
-                <div>
-                  <p className="font-medium text-slate-800">+91 98765 43210</p>
-                  <p className="text-xs text-slate-500">Mon-Fri, 9AM-6PM</p>
-                </div>
+                  <Phone className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
+                  <span>
+                    +91 98765 43210
+                    <span className="block text-xs text-slate-400">Mon–Fri, 9AM–6PM IST</span>
+                  </span>
+                </a>
               </li>
-              <li className="flex items-center gap-3 group">
-                <div className="p-2 bg-green-100 group-hover:bg-green-200 rounded-lg transition-colors">
-                  <Mail className="w-4 h-4 text-green-600" />
-                </div>
-                <div>
-                  <p className="font-medium text-slate-800">support@bookstore.in</p>
-                  <p className="text-xs text-slate-500">24/7 support</p>
-                </div>
+              <li>
+                <a
+                  href="mailto:support@bookstore.in"
+                  className="flex items-start gap-2.5 text-slate-300 hover:text-white transition-colors"
+                >
+                  <Mail className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
+                  <span>
+                    support@bookstore.in
+                    <span className="block text-xs text-slate-400">Avg. response under 24h</span>
+                  </span>
+                </a>
               </li>
-              <li className="flex items-center gap-3 group">
-                <div className="p-2 bg-purple-100 group-hover:bg-purple-200 rounded-lg transition-colors">
-                  <MapPin className="w-4 h-4 text-purple-600" />
-                </div>
-                <div>
-                  <p className="font-medium text-slate-800">New Delhi, India</p>
-                  <p className="text-xs text-slate-500">Visit our store</p>
-                </div>
+              <li className="flex items-start gap-2.5 text-slate-300">
+                <MapPin className="w-4 h-4 text-amber-400 mt-0.5 shrink-0" />
+                <span>New Delhi, India</span>
               </li>
             </ul>
           </div>
         </div>
 
-        <Separator className="my-8 bg-slate-200/50" />
-
-        {/* Footer Bottom */}
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-6 bg-gradient-to-br from-blue-600 to-purple-600 p-2 rounded-t-lg">
-          <div className="flex flex-col sm:flex-row items-center gap-4 text-sm text-white">
-            <p>© {new Date().getFullYear()} Book Store Inc. All rights reserved.</p>
-            <div className="flex items-center gap-4">
-              <Button variant="link" className="p-0 h-auto text-xs text-white">
-                Privacy Policy
-              </Button>
-              <Button variant="link" className="p-0 h-auto text-xs text-white">
-                Cookie Policy
-              </Button>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-white mr-2">Follow us:</span>
-            <div className="flex gap-2">
-              {[
-                {
-                  icon: TwitterIcon,
-                  label: "Twitter",
-                  color: "hover:bg-blue-100 hover:text-blue-600",
-                },
-                {
-                  icon: FacebookIcon,
-                  label: "Facebook",
-                  color: "hover:bg-blue-100 hover:text-blue-700",
-                },
-                {
-                  icon: InstagramIcon,
-                  label: "Instagram",
-                  color: "hover:bg-pink-100 hover:text-pink-600",
-                },
-                {
-                  icon: LinkedinIcon,
-                  label: "LinkedIn",
-                  color: "hover:bg-blue-100 hover:text-blue-700",
-                },
-              ].map(({ icon: Icon, label, color }) => (
-                <Button
-                  key={label}
-                  variant="ghost"
-                  size="icon"
-                  aria-label={label}
-                  className={`rounded-full text-white h-9 w-9 transition-all duration-200 ${color}`}
-                >
-                  <Icon className="w-4 h-4" />
-                </Button>
-              ))}
-            </div>
+        {/* Bottom Legal Strip */}
+        <div className="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+          <p>© {new Date().getFullYear()} Book Store. All rights reserved.</p>
+          <div className="flex items-center gap-4">
+            <span className="inline-flex items-center gap-1.5 text-slate-300">
+              <ShieldCheck className="w-3.5 h-3.5 text-teal-400" />
+              Stripe SSL Encrypted Payments
+            </span>
           </div>
         </div>
       </div>

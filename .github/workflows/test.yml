@@ -1,4 +1,4 @@
-name: Build and Deploy
+name: CI/CD — Build and Deploy
 
 on:
   push:
@@ -6,26 +6,39 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build_and_deploy:
+  verify:
+    name: Typecheck & Build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
         with:
           run_install: false
 
-      - name: Install Dependencies
-        run: pnpm install
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: "pnpm"
+
+      - name: Install Dependencies (frozen lockfile)
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck Client
+        run: pnpm run typecheck:client
+
+      - name: Typecheck Server
+        run: pnpm run typecheck:server
 
       - name: Build Client
         run: pnpm run build:client
@@ -33,9 +46,22 @@ jobs:
       - name: Build Server
         run: pnpm run build:server
 
-      - name: Trigger Render Deployment
-        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+  deploy:
+    name: Trigger Render Deployment
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+
+    steps:
+      - name: Call Render Deploy Hook
+        if: env.RENDER_DEPLOY_HOOK != ''
         run: |
-          # This step triggers the deployment on Render only if the build succeeds.
-          # You need to add RENDER_DEPLOY_HOOK to your GitHub Repository Secrets.
-          curl -X POST ${{ secrets.RENDER_DEPLOY_HOOK }}
+          echo "Triggering Render deployment..."
+          curl -sfSL -X POST "$RENDER_DEPLOY_HOOK"
+
+      - name: Skip notice when hook is unset
+        if: env.RENDER_DEPLOY_HOOK == ''
+        run: echo "RENDER_DEPLOY_HOOK secret is not configured; skipping deploy trigger."

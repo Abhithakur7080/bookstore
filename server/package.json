@@ -7,6 +7,7 @@
     "stage": "npm run build && git add .",
     "dev": "ts-node-dev --respawn --transpile-only src/app.ts",
     "build": "tsc",
+    "seed": "node dist/scripts/seedBooks.js",
     "start": "node dist/app.js"
   },
   "keywords": [],

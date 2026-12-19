@@ -1,22 +1,34 @@
 import express, { NextFunction, Request, Response } from "express";
 import orderController from "../controllers/order.controller";
-import { authenticate } from "../middlewares/auth.middleware"; // Assuming JWT auth
+import { authenticate } from "../middlewares/auth.middleware";
 
 const router = express.Router();
 
-// Middleware to catch async errors
-const asyncHandler = (fn: any) => (req: Request, res: Response, next: NextFunction) =>
-  Promise.resolve(fn(req, res, next)).catch(next);
+const asyncHandler =
+  (fn: (req: Request, res: Response, next: NextFunction) => unknown) =>
+  (req: Request, res: Response, next: NextFunction) =>
+    Promise.resolve(fn(req, res, next)).catch(next);
 
 // Protected Routes
-router.use(authenticate as (req: Request, res: Response, next: NextFunction) => void);
+router.use(
+  authenticate as (req: Request, res: Response, next: NextFunction) => void
+);
 
+// Fetch logged-in user's orders
+router.get("/", asyncHandler(orderController.getUserOrders));
 
-// 👉 Place COD Order
+// Checkout & Order Placement
 router.post("/place-cod-order", asyncHandler(orderController.placeCODOrder));
-router.post("/create-checkout-session", asyncHandler(orderController.createCheckoutSession));
-router.post("/complete-stripe-order", asyncHandler(orderController.completeStripeOrder));
+router.post(
+  "/create-checkout-session",
+  asyncHandler(orderController.createCheckoutSession)
+);
+router.post(
+  "/complete-stripe-order",
+  asyncHandler(orderController.completeStripeOrder)
+);
 
-
+// Update order status
+router.patch("/:orderId/status", asyncHandler(orderController.updateOrderStatus));
 
 export default router;

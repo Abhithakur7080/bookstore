@@ -16,6 +16,8 @@ import EmailVerifyPage from "./pages/EmailVerification";
 import LoginPage from "@/pages/LoginPage";
 import SignupPage from "./pages/SignUpPage";
 import ScrollToTop from "./components/ScrollToTop";
+import AuthorsDirectoryPage from "./pages/Authors";
+import AuthorDetailPage from "./pages/AuthorDetail";
 import CategoriesPage from "./pages/admin/Categories";
 import AuthorsPage from "./pages/admin/Authors";
 import RequireAuth from "./hooks/RequireAuth";
@@ -25,11 +27,13 @@ import AdminNewsletterPage from "./pages/admin/Newsletters";
 import PaymentSuccessPage from "./pages/PaymentSuccess";
 import useTabCloseEffect from "./hooks/useHandleTabCloseEffect";
 import OrdersPage from "./pages/Orders";
+import { AuthModalProvider } from "./components/auth/AuthModalContext";
 
 const App = () => {
   useTabCloseEffect();
   return (
-    <div className="relative overflow-hidden bg-primary-foreground min-h-screen">
+    <AuthModalProvider>
+      <div className="relative bg-background min-h-screen flex flex-col">
       <ScrollToTop />
       <Routes>
         <Route element={<WebLayout />}>
@@ -38,6 +42,8 @@ const App = () => {
           <Route path="/signup" element={<SignupPage />} />
           <Route path="/shop" element={<Shop />} />
           <Route path="/shop/:slug" element={<BookDetailsPage />} />
+          <Route path="/authors" element={<AuthorsDirectoryPage />} />
+          <Route path="/authors/:id" element={<AuthorDetailPage />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/cart" element={<CartPage />} />
           <Route path="/orders" element={<OrdersPage />} />
@@ -61,22 +67,39 @@ const App = () => {
           <Route path="categories" element={<CategoriesPage />} />
           <Route path="authors" element={<AuthorsPage />} />
           <Route path="newsletters" element={<AdminNewsletterPage />} />
-          <Route index={true} element={<Navigate to={"/admin/dashboard"} />} />
+          <Route index={true} element={<Navigate to={"/admin/dashboard"} replace />} />
         </Route>
-        <Route path="*" element={<NotFoundPage />} />
         <Route path="/forbidden" element={<NotAuthorizedPage />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
       <Toaster
-        position="top-right"
+        position="bottom-right"
         toastOptions={{
-          duration: 3000,
+          duration: 3200,
           style: {
-            background: "#363636",
-            color: "#fff",
+            background: "#0B2B4B",
+            color: "#FFFFFF",
+            fontSize: "0.875rem",
+            borderRadius: "0.625rem",
+            padding: "12px 16px",
+            boxShadow: "0 10px 25px -5px rgba(11, 43, 75, 0.25)",
+          },
+          success: {
+            iconTheme: {
+              primary: "#22C55E",
+              secondary: "#FFFFFF",
+            },
+          },
+          error: {
+            iconTheme: {
+              primary: "#EF4444",
+              secondary: "#FFFFFF",
+            },
           },
         }}
       />
     </div>
+    </AuthModalProvider>
   );
 };
 

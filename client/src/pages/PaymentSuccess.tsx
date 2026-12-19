@@ -1,37 +1,43 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useCompleteStripeOrderMutation } from "@/services/order.service";
+import { useGetCartQuery } from "@/services/cart.service";
 import {
-  CheckCircle,
-  Package,
-  ShoppingBag,
-  ArrowRight,
-  Home,
+  CheckCircle2,
+  XCircle,
+  Loader2,
   Receipt,
+  Home,
+  ArrowRight,
+  AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Separator } from "@/components/ui/separator";
+import { formatINR } from "@/lib/format";
+
+interface OrderResult {
+  _id?: string;
+  totalAmount?: number;
+  paymentMethod?: string;
+  status?: string;
+  items?: { quantity: number; price: number }[];
+}
 
 const PaymentSuccessPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const query = new URLSearchParams(location.search);
-  const session_id = query.get("session_id");
+  const sessionId = query.get("session_id");
   const success = query.get("success");
   const cancelled = query.get("cancelled");
 
   const [completeStripeOrder] = useCompleteStripeOrderMutation();
-  const [status, setStatus] = useState<"processing" | "success" | "error" | "invalid">("processing");
-  const [orderData, setOrderData] = useState<any>(null);
-  const [showAnimation, setShowAnimation] = useState(false);
+  const { refetch: refetchCart } = useGetCartQuery();
+  const [status, setStatus] = useState<
+    "processing" | "success" | "error" | "invalid"
+  >("processing");
+  const [orderData, setOrderData] = useState<OrderResult | null>(null);
 
   useEffect(() => {
     if (success === "false" || cancelled === "true") {
@@ -39,191 +45,176 @@ const PaymentSuccessPage = () => {
       return;
     }
 
-    if (session_id) {
-      completeStripeOrder({ sessionId: session_id })
+    if (sessionId) {
+      completeStripeOrder({ sessionId })
         .unwrap()
-        .then((res) => {
+        .then(async (res) => {
           setOrderData(res.order);
+          await refetchCart();
           setStatus("success");
-          setTimeout(() => setShowAnimation(true), 500);
         })
-        .catch((err) => {
-          console.error("Failed to complete order:", err);
+        .catch(() => {
           setStatus("error");
         });
-    } else if (!success && !cancelled && !session_id) {
+    } else if (!success && !cancelled && !sessionId) {
       setStatus("invalid");
     }
-  }, [session_id, success, cancelled, completeStripeOrder]);
+  }, [sessionId, success, cancelled, completeStripeOrder, refetchCart]);
 
-  const ProcessingView = () => (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
-      <div className="text-center space-y-10">
-        <div className="relative">
-          <Package className="w-16 h-16 text-blue-600 mx-auto animate-bounce" />
-          <div className="absolute -top-1 -right-1 w-6 h-6 bg-blue-600 rounded-full animate-ping"></div>
-        </div>
-        <div className="space-y-2">
-          <h1 className="text-3xl font-bold text-gray-800">Processing Your Order</h1>
-          <p className="text-gray-600">Please wait while we confirm your payment...</p>
-        </div>
-        <div className="flex items-center justify-center space-x-1">
-          <div className="w-2 h-2 bg-blue-600 rounded-full animate-pulse"></div>
-          <div className="w-2 h-2 bg-blue-600 rounded-full animate-pulse delay-100"></div>
-          <div className="w-2 h-2 bg-blue-600 rounded-full animate-pulse delay-200"></div>
+  if (status === "processing") {
+    return (
+      <div className="min-h-[80vh] pt-28 px-4 flex flex-col items-center justify-center text-center bg-brand-paper">
+        <div className="bg-white border border-slate-200 rounded-2xl p-10 max-w-md w-full shadow-xs space-y-4">
+          <Loader2 className="w-10 h-10 text-brand-navy animate-spin mx-auto" />
+          <h1 className="font-serif-display text-2xl font-semibold text-brand-navy">
+            Confirming your payment
+          </h1>
+          <p className="text-sm text-slate-600">
+            Please do not close this window while we verify your transaction
+            with Stripe.
+          </p>
         </div>
       </div>
-    </div>
-  );
-  console.log(orderData)
+    );
+  }
 
-  const SuccessView = () => (
-    <div className="min-h-screen bg-gradient-to-b from-green-50 to-white-100 flex items-center justify-center p-4 pt-28 pb-10">
-      <div className="max-w-md w-full space-y-8">
-        <div className="text-center">
-          <div className={`relative mx-auto transition-all duration-1000 ${showAnimation ? 'scale-100 opacity-100' : 'scale-0 opacity-0'}`}>
-            <div className="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <CheckCircle className="w-16 h-16 text-green-600" />
-            </div>
-            <div className="absolute inset-0 w-24 h-24 bg-green-200 rounded-full mx-auto animate-ping opacity-75"></div>
+  if (status === "error") {
+    return (
+      <div className="min-h-[80vh] pt-28 px-4 flex items-center justify-center bg-brand-paper">
+        <div className="bg-white border border-slate-200 rounded-2xl p-8 sm:p-10 max-w-md w-full text-center shadow-xs space-y-5">
+          <div className="w-14 h-14 mx-auto rounded-full bg-red-50 text-red-600 flex items-center justify-center">
+            <XCircle className="w-7 h-7" />
           </div>
+          <div className="space-y-2">
+            <h1 className="font-serif-display text-2xl font-semibold text-slate-900">
+              Payment not completed
+            </h1>
+            <p className="text-sm text-slate-600">
+              Your card was not charged. You can retry checkout or return to the
+              bookstore.
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <Button
+              onClick={() => navigate("/checkout")}
+              className="flex-1 bg-brand-navy hover:bg-brand-navy-light text-white cursor-pointer"
+            >
+              Try Again
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => navigate("/")}
+              className="flex-1 cursor-pointer"
+            >
+              <Home className="w-4 h-4" />
+              Home
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
-          <div className={`space-y-2 transition-all duration-1000 delay-300 ${showAnimation ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'}`}>
-            <h1 className="text-3xl font-bold text-gray-800">Order Confirmed!</h1>
-            <p className="text-gray-600">Thank you for your purchase</p>
+  if (status === "invalid") {
+    return (
+      <div className="min-h-[80vh] pt-28 px-4 flex items-center justify-center bg-brand-paper">
+        <div className="bg-white border border-slate-200 rounded-2xl p-8 max-w-md w-full text-center shadow-xs space-y-4">
+          <div className="w-12 h-12 mx-auto rounded-full bg-amber-50 text-amber-600 flex items-center justify-center">
+            <AlertCircle className="w-6 h-6" />
+          </div>
+          <h1 className="font-serif-display text-xl font-semibold text-slate-900">
+            Session expired or invalid
+          </h1>
+          <p className="text-sm text-slate-600">
+            We couldn't find an active payment session for this link.
+          </p>
+          <Button
+            onClick={() => navigate("/shop")}
+            className="bg-brand-navy hover:bg-brand-navy-light text-white cursor-pointer"
+          >
+            Return to Catalog
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-[85vh] pt-28 pb-16 px-4 flex items-center justify-center bg-brand-paper">
+      <div className="max-w-md w-full bg-white border border-slate-200/80 rounded-2xl p-8 shadow-xs space-y-6 animate-fade-in-up">
+        <div className="text-center space-y-3">
+          <div className="w-14 h-14 mx-auto rounded-full bg-emerald-50 border border-emerald-100 text-emerald-600 flex items-center justify-center">
+            <CheckCircle2 className="w-7 h-7" />
+          </div>
+          <div>
+            <h1 className="font-serif-display text-3xl font-semibold text-brand-navy">
+              Order Confirmed
+            </h1>
+            <p className="text-sm text-slate-600 mt-1">
+              Thank you for your purchase. A confirmation email is on its way.
+            </p>
           </div>
         </div>
 
-        <Card className={`transition-all duration-1000 delay-500 ${showAnimation ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}>
-          <CardHeader className="text-center pb-4">
-            <CardTitle className="flex items-center justify-center gap-2">
-              <Receipt className="w-5 h-5" />
-              Order Details
-            </CardTitle>
-            <CardDescription>Your order has been successfully placed</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {orderData && (
-              <>
-                <div className="flex justify-between items-center">
-                  <span className="text-sm font-medium">Order ID:</span>
-                  <Badge variant="outline" className="font-mono">
-                    {orderData._id?.slice(-8).toUpperCase()}
-                  </Badge>
-                </div>
+        {orderData && (
+          <div className="bg-slate-50 border border-slate-100 rounded-xl p-5 space-y-3 text-sm">
+            <div className="flex justify-between items-center">
+              <span className="text-slate-500">Order Reference</span>
+              <span className="font-mono font-semibold text-slate-900">
+                #{orderData._id?.slice(-8).toUpperCase() || "CONFIRMED"}
+              </span>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-slate-500">Payment Method</span>
+              <Badge variant="secondary" className="font-medium">
+                {orderData.paymentMethod === "stripe"
+                  ? "Card / UPI"
+                  : "Cash on Delivery"}
+              </Badge>
+            </div>
+            <div className="flex justify-between items-center">
+              <span className="text-slate-500">Status</span>
+              <Badge className="bg-emerald-100 text-emerald-800 hover:bg-emerald-100">
+                {orderData.status || "Paid"}
+              </Badge>
+            </div>
+            <Separator />
+            <div className="flex justify-between items-center font-bold text-base text-brand-navy">
+              <span>Amount Paid</span>
+              <span className="tabular-nums">
+                {formatINR(orderData.totalAmount)}
+              </span>
+            </div>
+          </div>
+        )}
 
-                <div className="flex justify-between items-center">
-                  <span className="text-sm font-medium">Total Amount:</span>
-                  <span className="font-semibold">₹{orderData.totalAmount}</span>
-                </div>
+        <div className="flex items-center justify-center gap-2 text-xs text-slate-500">
+          <span className="font-medium text-brand-navy">Processing</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+          <span>Shipping</span>
+          <ArrowRight className="w-3.5 h-3.5" />
+          <span>Delivery</span>
+        </div>
 
-                <div className="flex justify-between items-center">
-                  <span className="text-sm font-medium">Payment Method:</span>
-                  <Badge variant="secondary">
-                    {orderData.paymentMethod === 'stripe' ? 'Card Payment' : 'Cash on Delivery'}
-                  </Badge>
-                </div>
-
-                <div className="flex justify-between items-center">
-                  <span className="text-sm font-medium">Status:</span>
-                  <Badge className="bg-green-100 text-green-800 hover:bg-green-100">
-                    {orderData.status}
-                  </Badge>
-                </div>
-
-                {orderData.items && (
-                  <div className="pt-2 border-t">
-                    <span className="text-sm font-medium">Items:</span>
-                    <div className="mt-2 space-y-1">
-                      {orderData.items.map((item: any, index: number) => (
-                        <div key={index} className="flex justify-between text-sm">
-                          <span>{item.quantity}x Product</span>
-                          <span>₹{item.price}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-          </CardContent>
-        </Card>
-
-        <Alert className={`border-green-200 bg-green-50 transition-all duration-1000 delay-700 ${showAnimation ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}>
-          <ShoppingBag className="h-4 w-4 text-green-600" />
-          <AlertDescription className="text-green-800">
-            Your order has been confirmed and will be processed shortly. You'll receive an email confirmation soon.
-          </AlertDescription>
-        </Alert>
-
-        <div className={`flex flex-col sm:flex-row gap-3 transition-all duration-1000 delay-900 ${showAnimation ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}>
-          <Button onClick={() => navigate('/orders')} className="flex-1 bg-green-600 hover:bg-green-700">
-            <Receipt className="w-4 h-4 mr-2" />
+        <div className="flex flex-col sm:flex-row gap-3">
+          <Button
+            onClick={() => navigate("/orders")}
+            className="flex-1 bg-brand-navy hover:bg-brand-navy-light text-white cursor-pointer"
+          >
+            <Receipt className="w-4 h-4" />
             View Orders
           </Button>
-          <Button onClick={() => navigate('/')} variant="outline" className="flex-1 border-green-200 hover:bg-green-50">
-            <Home className="w-4 h-4 mr-2" />
+          <Button
+            variant="outline"
+            onClick={() => navigate("/shop")}
+            className="flex-1 cursor-pointer"
+          >
             Continue Shopping
           </Button>
         </div>
-
-        <div className={`text-center space-y-2 transition-all duration-1000 delay-1100 ${showAnimation ? 'translate-y-0 opacity-100' : 'translate-y-8 opacity-0'}`}>
-          <p className="text-sm text-gray-600">What's next?</p>
-          <div className="flex items-center justify-center gap-2 text-sm text-gray-500">
-            <span>Order Processing</span>
-            <ArrowRight className="w-4 h-4" />
-            <span>Shipping</span>
-            <ArrowRight className="w-4 h-4" />
-            <span>Delivery</span>
-          </div>
-        </div>
       </div>
     </div>
   );
-
-  const ErrorView = () => (
-    <div className="min-h-screen bg-gradient-to-br from-red-50 to-rose-100 flex items-center justify-center p-4">
-      <div className="max-w-md w-full text-center space-y-6">
-        <div className="w-24 h-24 bg-red-100 rounded-full flex items-center justify-center mx-auto">
-          <Package className="w-16 h-16 text-red-600" />
-        </div>
-
-        <div className="space-y-2">
-          <h1 className="text-3xl font-bold text-gray-800">Payment Failed</h1>
-          <p className="text-gray-600">Something went wrong while processing your order</p>
-        </div>
-
-        <Alert className="border-red-200 bg-red-50">
-          <AlertDescription className="text-red-800">
-            Please contact our support team or try placing your order again.
-          </AlertDescription>
-        </Alert>
-
-        <div className="flex flex-col sm:flex-row gap-3">
-          <Button onClick={() => navigate('/checkout')} className="flex-1 bg-red-600 hover:bg-red-700">
-            Try Again
-          </Button>
-          <Button onClick={() => navigate('/')} variant="outline" className="flex-1 border-red-200 hover:bg-red-50">
-            <Home className="w-4 h-4 mr-2" />
-            Go Home
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-
-  const InvalidView = () => (
-    <div className="min-h-screen flex items-center justify-center text-center px-4">
-      <p className="text-lg text-gray-500">
-        Invalid payment attempt or expired session. Please try again or return to homepage.
-      </p>
-    </div>
-  );
-
-  if (status === "processing") return <ProcessingView />;
-  if (status === "error") return <ErrorView />;
-  if (status === "invalid") return <InvalidView />;
-  return <SuccessView />;
 };
 
 export default PaymentSuccessPage;

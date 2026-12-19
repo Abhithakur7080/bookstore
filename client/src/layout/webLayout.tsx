@@ -45,13 +45,13 @@ useEffect(() => {
   }, [isAuthenticated, dispatch]);
 
   return (
-    <>
+    <div className="min-h-screen flex flex-col">
       {!isAdminRoute && <Navbar />}
-      <main>
+      <main className="flex-1">
         <Outlet />
       </main>
       {!isAdminRoute && <Footer />}
-    </>
+    </div>
   );
 };
 

@@ -1,46 +1,49 @@
-import { Lock, ArrowLeft, Home } from "lucide-react";
+import { ShieldAlert, ArrowLeft, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Link, useNavigate } from "react-router-dom";
 
 const NotAuthorizedPage = () => {
+  const navigate = useNavigate();
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-pink-50 via-red-50 to-rose-100 relative overflow-hidden flex items-center justify-center">
-      {/* Decorative Elements */}
-      <div className="absolute inset-0 opacity-10">
-        <div className="absolute top-16 left-12 w-16 h-16 bg-red-400 rounded-xl rotate-12"></div>
-        <div className="absolute bottom-12 right-24 w-20 h-20 bg-pink-600 rounded-lg -rotate-6"></div>
-        <div className="absolute top-1/2 left-1/3 w-14 h-14 bg-yellow-600 rounded-full rotate-45"></div>
-      </div>
-
-      <div className="relative z-10 flex flex-col justify-center items-center text-center py-20 px-6 space-y-8">
-        <div className="flex items-center justify-center space-x-3">
-          <Lock className="w-12 h-12 text-blue-600" />
-          <h1 className="text-4xl font-bold text-blue-700">Access Denied</h1>
+    <div className="min-h-screen bg-brand-paper surface-grid flex items-center justify-center px-4 py-16">
+      <div className="max-w-md w-full bg-white border border-slate-200/80 rounded-2xl p-8 sm:p-10 text-center shadow-xs space-y-6">
+        <div className="w-14 h-14 mx-auto rounded-2xl bg-red-50 text-red-600 flex items-center justify-center">
+          <ShieldAlert className="w-7 h-7" />
         </div>
-        <p className="text-lg text-blue-600 max-w-md">
-          You don’t have permission to view this page. Only administrators are allowed to access this section.
-        </p>
 
-        <div className="flex gap-4 flex-wrap justify-center">
+        <div className="space-y-2">
+          <p className="text-xs font-semibold uppercase tracking-widest text-red-600">
+            403 Restricted
+          </p>
+          <h1 className="font-serif-display text-3xl font-semibold text-brand-navy">
+            Access denied
+          </h1>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            This area is restricted to store administrators. Contact your
+            workspace owner if you believe you should have access.
+          </p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-3">
           <Button
             variant="outline"
-            className="border-blue-300 text-blue-700 hover:bg-red-50 font-medium"
-            onClick={() => window.history.back()}
+            onClick={() => navigate(-1)}
+            className="flex-1 cursor-pointer"
           >
-            <ArrowLeft className="w-4 h-4 mr-2" />
+            <ArrowLeft className="w-4 h-4" />
             Go Back
           </Button>
           <Button
-            className="bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white font-medium"
-            onClick={() => (window.location.href = "/")}
+            asChild
+            className="flex-1 bg-brand-navy hover:bg-brand-navy-light text-white"
           >
-            <Home className="w-4 h-4 mr-2" />
-            Return Home
+            <Link to="/">
+              <Home className="w-4 h-4" />
+              Return Home
+            </Link>
           </Button>
         </div>
-
-        <p className="text-sm text-red-500 mt-4">
-          🚫 This page is restricted. Contact an admin if you believe this is a mistake.
-        </p>
       </div>
     </div>
   );

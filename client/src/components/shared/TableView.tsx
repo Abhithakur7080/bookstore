@@ -1,4 +1,3 @@
-// ReusableTable.tsx
 import React from "react";
 import {
   Table,
@@ -8,165 +7,199 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, AlertCircle, Database } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { AlertCircle, Database, Loader2, Pencil, Trash2 } from "lucide-react";
 
-interface Column<T> {
+export interface TableColumn<T> {
   label?: string;
   header?: string;
-  key?: keyof T;
+  key?: keyof T | string;
   render?: (row: T, index: number) => React.ReactNode;
   width?: string;
-  align?: 'left' | 'center' | 'right';
+  align?: "left" | "center" | "right";
 }
 
-interface ReusableTableProps<T> {
-  title: string;
-  icon?: React.ReactNode;
-  isLoading: boolean;
-  isError: boolean;
-  errorMessage?: string;
+interface TableViewProps<T> {
   data: T[];
-  columns: Column<T>[];
-  searchInput?: React.ReactNode;
+  columns: TableColumn<T>[];
+  isLoading?: boolean;
+  loading?: boolean;
+  isError?: boolean;
+  errorMessage?: string;
   emptyMessage?: string;
   showRowNumbers?: boolean;
-  striped?: boolean;
   compact?: boolean;
+  onEdit?: (row: T) => void;
+  onDelete?: (id: string, row: T) => void;
+  getId?: (row: T) => string | undefined;
 }
 
-function ReusableTable<T>({
-  isLoading,
-  isError,
-  errorMessage = "Something went wrong",
+function TableView<T extends object>({
   data,
   columns,
-  searchInput,
-  emptyMessage = "No data found",
+  isLoading,
+  loading,
+  isError = false,
+  errorMessage = "Unable to load records. Please try again.",
+  emptyMessage = "No records found",
   showRowNumbers = false,
-  striped = true,
   compact = false,
-}: ReusableTableProps<T>) {
-  console.log('Table data:', data);
-  console.log('Table columns:', columns);
+  onEdit,
+  onDelete,
+  getId,
+}: TableViewProps<T>) {
+  const busy = isLoading ?? loading ?? false;
+  const hasActions = Boolean(onEdit || onDelete);
 
-  // Helper function to get column label
-  const getColumnLabel = (col: Column<T>) => col.label || col.header || '';
+  const getColumnLabel = (col: TableColumn<T>) =>
+    col.label || col.header || "";
 
-  // Helper function to render cell content
-  const renderCellContent = (col: Column<T>, row: T, index: number) => {
-    if (col.render) {
-      return col.render(row, index);
-    }
+  const renderCell = (col: TableColumn<T>, row: T, index: number) => {
+    if (col.render) return col.render(row, index);
     if (col.key) {
-      const value = row[col.key];
-      return value !== null && value !== undefined ? String(value) : '';
+      const value = (row as Record<string, unknown>)[String(col.key)];
+      return value !== null && value !== undefined && value !== ""
+        ? String(value)
+        : "—";
     }
-    return '';
+    return "—";
   };
 
-  // Prepare columns with optional row numbers
-  const tableColumns = showRowNumbers 
-    ? [{ label: '#', render: (_: T, index: number) => index + 1, width: '60px', align: 'center' as const }, ...columns]
-    : columns;
+  const colCount =
+    columns.length + (showRowNumbers ? 1 : 0) + (hasActions ? 1 : 0);
 
   return (
-    <div className="space-y-6">
-      {/* Search Input */}
-      {searchInput && (
-        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 shadow-sm">
-          {searchInput}
+    <div className="bg-white border border-slate-200/80 rounded-xl shadow-xs overflow-hidden">
+      {busy ? (
+        <div className="flex flex-col justify-center items-center py-16 gap-2.5 text-slate-500">
+          <Loader2 className="w-6 h-6 animate-spin text-brand-navy" />
+          <span className="text-sm font-medium">Loading records...</span>
+        </div>
+      ) : isError ? (
+        <div className="flex flex-col justify-center items-center py-16 gap-2 text-red-600">
+          <AlertCircle className="w-6 h-6" />
+          <span className="text-sm font-medium">{errorMessage}</span>
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-slate-50 border-b border-slate-200 hover:bg-slate-50">
+                {showRowNumbers && (
+                  <TableHead className="w-14 text-center text-xs font-semibold uppercase tracking-wider text-slate-500 py-3">
+                    #
+                  </TableHead>
+                )}
+                {columns.map((col, i) => (
+                  <TableHead
+                    key={i}
+                    style={{ width: col.width }}
+                    className={`text-xs font-semibold uppercase tracking-wider text-slate-500 py-3 px-5 ${
+                      col.align === "center"
+                        ? "text-center"
+                        : col.align === "right"
+                        ? "text-right"
+                        : "text-left"
+                    }`}
+                  >
+                    {getColumnLabel(col)}
+                  </TableHead>
+                ))}
+                {hasActions && (
+                  <TableHead className="w-28 text-right text-xs font-semibold uppercase tracking-wider text-slate-500 py-3 px-5">
+                    Actions
+                  </TableHead>
+                )}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.length > 0 ? (
+                data.map((row, rowIndex) => {
+                  const id = getId?.(row) ?? String(rowIndex);
+                  return (
+                    <TableRow
+                      key={id}
+                      className="border-b border-slate-100 last:border-0 hover:bg-slate-50/70 transition-colors"
+                    >
+                      {showRowNumbers && (
+                        <TableCell className="text-center text-xs text-slate-400 tabular-nums py-3">
+                          {rowIndex + 1}
+                        </TableCell>
+                      )}
+                      {columns.map((col, colIndex) => (
+                        <TableCell
+                          key={colIndex}
+                          className={`${
+                            compact ? "py-2.5 px-5" : "py-3.5 px-5"
+                          } text-sm text-slate-800 ${
+                            col.align === "center"
+                              ? "text-center"
+                              : col.align === "right"
+                              ? "text-right"
+                              : "text-left"
+                          }`}
+                        >
+                          {renderCell(col, row, rowIndex)}
+                        </TableCell>
+                      ))}
+                      {hasActions && (
+                        <TableCell className="py-3 px-5 text-right">
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            {onEdit && (
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => onEdit(row)}
+                                aria-label="Edit record"
+                                className="h-8 w-8 text-slate-500 hover:text-brand-navy hover:bg-slate-100 cursor-pointer"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </Button>
+                            )}
+                            {onDelete && (
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                onClick={() => {
+                                  const rowId = getId?.(row);
+                                  if (rowId) onDelete(rowId, row);
+                                }}
+                                aria-label="Delete record"
+                                className="h-8 w-8 text-slate-500 hover:text-red-600 hover:bg-red-50 cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </Button>
+                            )}
+                          </div>
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  );
+                })
+              ) : (
+                <TableRow>
+                  <TableCell
+                    colSpan={colCount}
+                    className="text-center py-14"
+                  >
+                    <div className="flex flex-col items-center gap-2 text-slate-400">
+                      <Database className="w-9 h-9 stroke-[1.5]" />
+                      <p className="text-sm font-medium text-slate-600">
+                        {emptyMessage}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        Try adjusting your search or create a new record.
+                      </p>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
         </div>
       )}
-
-      {/* Main Table Card */}
-      <Card className="shadow-lg border-0 bg-white dark:bg-gray-800 overflow-hidden py-0">
-        <CardContent className="p-0">
-          {isLoading ? (
-            <div className="flex flex-col justify-center items-center py-16 bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-800 dark:to-gray-900">
-              <Loader2 className="w-8 h-8 animate-spin text-blue-600 mb-3" />
-              <span className="text-blue-700 dark:text-blue-400 font-medium">Loading data...</span>
-            </div>
-          ) : isError ? (
-            <div className="flex flex-col justify-center items-center py-16 bg-gradient-to-br from-red-50 to-rose-50 dark:from-gray-800 dark:to-gray-900">
-              <AlertCircle className="w-8 h-8 text-red-500 mb-3" />
-              <span className="text-red-600 dark:text-red-400 font-medium">{errorMessage}</span>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-gradient-to-r from-blue-950 to-blue-900 border-none">
-                    {tableColumns.map((col, i) => (
-                      <TableHead 
-                        key={i} 
-                        className={`text-white font-semibold py-4 px-6 text-sm uppercase tracking-wide ${
-                          col.align === 'center' ? 'text-center' : 
-                          col.align === 'right' ? 'text-right' : 'text-left'
-                        }`}
-                        style={{ width: col.width }}
-                      >
-                        {getColumnLabel(col)}
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {data.length > 0 ? (
-                    data.map((row, rowIndex) => (
-                      <TableRow 
-                        key={rowIndex}
-                        className={`
-                          border-b border-gray-100 dark:border-gray-700 
-                          hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 
-                          dark:hover:from-gray-700 dark:hover:to-gray-600 
-                          transition-all duration-200 ease-in-out
-                          ${striped && rowIndex % 2 === 0 ? 'bg-gray-50/50 dark:bg-gray-800/50' : 'bg-white dark:bg-gray-800'}
-                        `}
-                      >
-                        {tableColumns.map((col, colIndex) => (
-                          <TableCell 
-                            key={colIndex}
-                            className={`
-                              ${compact ? 'py-2 px-4' : 'py-4 px-6'} 
-                              text-gray-900 dark:text-gray-100 
-                              ${col.align === 'center' ? 'text-center' : 
-                                col.align === 'right' ? 'text-right' : 'text-left'}
-                            `}
-                          >
-                            <div className="flex items-center">
-                              {renderCellContent(col, row, rowIndex)}
-                            </div>
-                          </TableCell>
-                        ))}
-                      </TableRow>
-                    ))
-                  ) : (
-                    <TableRow>
-                      <TableCell
-                        colSpan={tableColumns.length}
-                        className="text-center py-16 bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-800 dark:to-gray-900"
-                      >
-                        <div className="flex flex-col items-center space-y-3">
-                          <Database className="w-12 h-12 text-gray-400 dark:text-gray-500" />
-                          <p className="text-gray-500 dark:text-gray-400 font-medium text-lg">
-                            {emptyMessage}
-                          </p>
-                          <p className="text-gray-400 dark:text-gray-500 text-sm">
-                            No records match your current filters
-                          </p>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
     </div>
   );
 }
 
-export default ReusableTable;
+export default TableView;

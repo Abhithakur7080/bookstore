@@ -15,6 +15,10 @@ class CartController {
       const user = await User.findById(req.user?.id).populate({
         path: "cart.productId",
         model: Book,
+        populate: {
+          path: "author",
+          select: "name",
+        },
       });
 
       if (!user) {
@@ -23,11 +27,13 @@ class CartController {
           .json({ message: "User not found" });
       }
 
-      const items = user.cart.map((item) => ({
-        product: item.productId,
-        quantity: item.quantity,
-        addedAt: item.addedAt,
-      }));
+      const items = user.cart
+        .filter((item) => Boolean(item.productId))
+        .map((item) => ({
+          product: item.productId,
+          quantity: item.quantity,
+          addedAt: item.addedAt,
+        }));
 
       return res.status(StatusCode.OK).json({ items, message: "User Cart Fetched" });
     } catch (error) {
@@ -116,7 +122,7 @@ class CartController {
       );
 
       if (index >= 0) {
-        user.cart[index].quantity = quantity;
+        user.cart[index].quantity += quantity;
       } else {
         user.cart.push({
           productId: new mongoose.Types.ObjectId(productId),

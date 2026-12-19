@@ -1,95 +1,83 @@
 import { useEffect, useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { X, Shield, Cookie } from "lucide-react";
+import { Cookie, X } from "lucide-react";
 
 const COOKIE_KEY = "cookieConsent";
 
 const CookiesBanner = () => {
   const [show, setShow] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
 
   useEffect(() => {
-    const consent = localStorage.getItem(COOKIE_KEY);
-    if (!consent) {
-      setShow(true);
-      setTimeout(() => setIsVisible(true), 100);
+    try {
+      const consent = localStorage.getItem(COOKIE_KEY);
+      if (!consent) {
+        const timer = setTimeout(() => setShow(true), 600);
+        return () => clearTimeout(timer);
+      }
+    } catch {
+      // Ignore storage access errors in restricted modes
     }
   }, []);
 
   const handleConsent = (consent: "granted" | "denied") => {
-    localStorage.setItem(COOKIE_KEY, consent);
-    setIsVisible(false);
-    setTimeout(() => setShow(false), 200);
+    try {
+      localStorage.setItem(COOKIE_KEY, consent);
+    } catch {
+      // Ignore
+    }
+    setShow(false);
   };
 
   if (!show) return null;
 
   return (
-    <Card 
-      className={`fixed bottom-6 right-0 md:right-6 w-96 shadow-xl z-50 py-1.5 bg-blue-950 rounded-none border-0 transition-all duration-300 ${
-    isVisible ? 'translate-y-0 opacity-100' : 'translate-y-4 opacity-0'
-  }`}
+    <div
+      role="dialog"
+      aria-label="Cookie preferences"
+      className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:max-w-md z-40 bg-white border border-slate-200 rounded-xl shadow-[0_18px_45px_-12px_rgba(11,43,75,0.22)] p-4 animate-fade-in-up"
     >
-      <CardContent className="p-4 space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2">
-            <Cookie className="w-5 h-5 text-orange-600" />
-            <p className="text-sm font-semibold text-white">Cookie Consent</p>
+      <div className="flex items-start gap-3">
+        <span className="w-8 h-8 rounded-lg bg-amber-50 border border-amber-100 text-amber-700 flex items-center justify-center shrink-0 mt-0.5">
+          <Cookie className="w-4 h-4" />
+        </span>
+        <div className="flex-1 space-y-2.5">
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="text-sm font-semibold text-slate-900">
+              Privacy & Cookies
+            </h3>
+            <button
+              type="button"
+              onClick={() => handleConsent("denied")}
+              aria-label="Dismiss cookie notice"
+              className="text-slate-400 hover:text-slate-700 transition-colors cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-          <Button 
-            variant="ghost" 
-            size="icon" 
-            onClick={() => handleConsent("denied")}
-            className="hover:bg-gray-600 h-8 w-8"
-          >
-            <X className="w-4 h-4 text-red-300" />
-          </Button>
-        </div>
-        
-        <div className="space-y-3">
-          <div className="flex items-start space-x-2">
-            <Shield className="w-4 h-4 text-blue-400 mt-0.5 flex-shrink-0" />
-            <div>
-              <h3 className="text-sm font-medium text-white mb-1">
-                Privacy & Cookies
-              </h3>
-              <p className="text-xs text-gray-300 leading-relaxed">
-                This website uses cookies to improve user experience and analyze website traffic. We do not sell personal data to third parties.
-              </p>
-            </div>
+          <p className="text-xs text-slate-600 leading-relaxed">
+            We use essential cookies to keep your cart and session working smoothly,
+            and optional analytics to improve the bookstore.
+          </p>
+          <div className="flex items-center gap-2 pt-0.5">
+            <Button
+              size="sm"
+              onClick={() => handleConsent("granted")}
+              className="bg-brand-navy hover:bg-brand-navy-light text-white h-8 px-4 text-xs cursor-pointer"
+            >
+              Accept All
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => handleConsent("denied")}
+              className="h-8 px-3 text-xs border-slate-200 text-slate-700 cursor-pointer"
+            >
+              Essential Only
+            </Button>
           </div>
         </div>
-
-        <div className="flex items-center space-x-2 text-xs text-gray-500">
-          <span className="bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs">Essential</span>
-          <span className="bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs">Analytics</span>
-          <span className="bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs">Functional</span>
-        </div>
-
-        <div className="flex gap-3 pt-2">
-          <Button
-            size="sm"
-            className="flex-1 text-sm text-white hover:bg-blue-900 cursor-pointer"
-            onClick={() => handleConsent("denied")}
-          >
-            Decline
-          </Button>
-          <Button
-            size="sm"
-            className="flex-1 text-sm  text-blue-950 bg-white cursor-pointer hover:text-white"
-            onClick={() => handleConsent("granted")}
-          >
-            Accept All
-          </Button>
-        </div>
-
-        <p className="text-xs text-gray-500 text-center">
-          <a href="#" className="underline hover:text-gray-700">Privacy Policy</a> | 
-          <a href="#" className="underline hover:text-gray-700 ml-1">Cookie Settings</a>
-        </p>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 };
 

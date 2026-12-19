@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import {
   Select,
   SelectTrigger,
@@ -7,15 +7,15 @@ import {
   SelectContent,
   SelectItem,
 } from "@/components/ui/select";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-
-import { Star, X } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { ArrowLeft, X } from "lucide-react";
+import { BookCover } from "@/components/shared/BookCover";
+import { StarRating } from "@/components/shared/StarRating";
+import toast from "react-hot-toast";
 
 const allCategories = [
   "Self-help",
@@ -24,19 +24,6 @@ const allCategories = [
   "Fiction",
   "Biography",
 ];
-
-const dummyBook = {
-  id: 1,
-  title: "Atomic Habits",
-  author: "James Clear",
-  description:
-    "Atomic Habits is a guide to building good habits and breaking bad ones...",
-  image:
-    "https://m.media-amazon.com/images/I/81Ls+SBCLiL._AC_UF1000,1000_QL80_.jpg",
-  price: 499,
-  rating: 4,
-  categories: ["Self-help", "Psychology"],
-};
 
 const allAuthors = [
   "James Clear",
@@ -48,16 +35,25 @@ const allAuthors = [
 
 const AdminBookDetails = () => {
   const { id } = useParams();
-  const [book, setBook] = useState(dummyBook);
+  const [book, setBook] = useState({
+    id: id || "1",
+    title: "Atomic Habits",
+    author: "James Clear",
+    description:
+      "Atomic Habits is a guide to building good habits and breaking bad ones through tiny, compounding changes.",
+    image:
+      "https://m.media-amazon.com/images/I/81Ls+SBCLiL._AC_UF1000,1000_QL80_.jpg",
+    price: 499,
+    rating: 4.5,
+    categories: ["Self-help", "Psychology"],
+  });
   const [newCategory, setNewCategory] = useState("");
 
-  const updateField = (field: string, value: any) => {
+  const updateField = <K extends keyof typeof book>(
+    field: K,
+    value: (typeof book)[K]
+  ) => {
     setBook((prev) => ({ ...prev, [field]: value }));
-  };
-
-  const handleUpdate = () => {
-    console.log("📘 Updated Book:", book);
-    // TODO: Send update to backend
   };
 
   const addCategory = () => {
@@ -75,44 +71,41 @@ const AdminBookDetails = () => {
   };
 
   return (
-    <section className="max-w-4xl mx-auto px-4 py-10 space-y-8">
-      <h1 className="text-2xl font-bold text-foreground">Edit Book</h1>
+    <section className="max-w-4xl mx-auto space-y-6">
+      <div className="space-y-1">
+        <Link
+          to="/admin/books"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-brand-navy"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Back to Books
+        </Link>
+        <h2 className="text-xl font-semibold text-slate-900">Edit Book</h2>
+      </div>
 
-      <div className="grid md:grid-cols-2 gap-8">
-        {/* Cover Image */}
-        <Card className="p-4 flex items-center justify-center w-fit h-96">
-          <img
-            src={book.image}
-            alt={book.title}
-            className="object-contain w-full h-full rounded"
-            onError={(e) => {
-              (e.target as HTMLImageElement).src = "/fallback.png";
-            }}
-          />
-        </Card>
+      <div className="grid md:grid-cols-12 gap-8 items-start">
+        <div className="md:col-span-4 bg-white border border-slate-200/80 rounded-xl p-6 shadow-xs">
+          <BookCover src={book.image} alt={book.title} className="rounded-lg" />
+        </div>
 
-        {/* Form */}
-        <div className="space-y-4">
-          <div>
-            <Label htmlFor="title" className="mb-1">
-              Title
-            </Label>
+        <div className="md:col-span-8 bg-white border border-slate-200/80 rounded-xl p-6 shadow-xs space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="title">Title</Label>
             <Input
+              id="title"
               value={book.title}
               onChange={(e) => updateField("title", e.target.value)}
             />
           </div>
 
-          <div>
-            <Label htmlFor="author" className="mb-1">
-              Author
-            </Label>
+          <div className="space-y-1.5">
+            <Label>Author</Label>
             <Select
               value={book.author}
               onValueChange={(val) => updateField("author", val)}
             >
-              <SelectTrigger className="w-full">
-                <SelectValue  placeholder="Select author" />
+              <SelectTrigger>
+                <SelectValue placeholder="Select author" />
               </SelectTrigger>
               <SelectContent>
                 {allAuthors.map((author) => (
@@ -124,64 +117,46 @@ const AdminBookDetails = () => {
             </Select>
           </div>
 
-          <div>
-            <Label htmlFor="image" className="mb-1">
-              Image URL
-            </Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="image">Cover Image URL</Label>
             <Input
+              id="image"
               value={book.image}
               onChange={(e) => updateField("image", e.target.value)}
             />
           </div>
 
-          <div>
-            <Label htmlFor="price" className="mb-1">
-              Price (₹)
-            </Label>
-            <Input
-              type="number"
-              value={book.price}
-              onChange={(e) => updateField("price", Number(e.target.value))}
-            />
-          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="price">Price (₹)</Label>
+              <Input
+                id="price"
+                type="number"
+                value={book.price}
+                onChange={(e) => updateField("price", Number(e.target.value))}
+              />
+            </div>
 
-          <div>
-            <Label htmlFor="rating" className="mb-1">
-              Rating (0–5)
-            </Label>
-            <Input
-              type="number"
-              min={0}
-              max={5}
-              value={book.rating}
-              onChange={(e) => updateField("rating", Number(e.target.value))}
-            />
-            <div className="flex gap-1 mt-1">
-              {[...Array(5)].map((_, i) => (
-                <Star
-                  key={i}
-                  className={cn(
-                    "w-4 h-4",
-                    i < book.rating
-                      ? "text-yellow-500 fill-yellow-500"
-                      : "text-muted-foreground"
-                  )}
-                />
-              ))}
+            <div className="space-y-1.5">
+              <Label htmlFor="rating">Rating (0–5)</Label>
+              <Input
+                id="rating"
+                type="number"
+                min={0}
+                max={5}
+                step={0.1}
+                value={book.rating}
+                onChange={(e) => updateField("rating", Number(e.target.value))}
+              />
+              <StarRating rating={book.rating} size="xs" showValue />
             </div>
           </div>
 
-          {/* Categories */}
-          <div>
-            <Label htmlFor="categories" className="mb-1">
-              Categories
-            </Label>
+          <div className="space-y-2">
+            <Label>Categories</Label>
             <div className="flex gap-2">
-              <Select
-                onValueChange={(val) => setNewCategory(val)}
-                value={newCategory}
-              >
-                <SelectTrigger className="w-full">
+              <Select onValueChange={setNewCategory} value={newCategory}>
+                <SelectTrigger className="flex-1">
                   <SelectValue placeholder="Select a category" />
                 </SelectTrigger>
                 <SelectContent>
@@ -194,22 +169,23 @@ const AdminBookDetails = () => {
                     ))}
                 </SelectContent>
               </Select>
-              <Button size="sm" onClick={addCategory}>
+              <Button type="button" variant="outline" onClick={addCategory}>
                 Add
               </Button>
             </div>
-
-            <div className="flex flex-wrap mt-3 gap-2">
+            <div className="flex flex-wrap gap-2 pt-1">
               {book.categories.map((cat) => (
                 <Badge
                   key={cat}
-                  className="flex items-center justify-between gap-1 bg-blue-100 text-blue-700 rounded-full px-2 py-1 text-xs pr-1"
+                  variant="secondary"
+                  className="inline-flex items-center gap-1 pr-1.5"
                 >
-                  <span className="pl-1">{cat}</span>
+                  {cat}
                   <button
                     type="button"
                     onClick={() => removeCategory(cat)}
-                    className="hover:text-red-600"
+                    className="hover:text-red-600 cursor-pointer"
+                    aria-label={`Remove ${cat}`}
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -218,18 +194,20 @@ const AdminBookDetails = () => {
             </div>
           </div>
 
-          <div>
-            <Label htmlFor="description" className="mb-1">
-              Description
-            </Label>
+          <div className="space-y-1.5">
+            <Label htmlFor="description">Description</Label>
             <Textarea
+              id="description"
               rows={4}
               value={book.description}
               onChange={(e) => updateField("description", e.target.value)}
             />
           </div>
 
-          <Button className="w-full mt-4" onClick={handleUpdate}>
+          <Button
+            className="w-full bg-brand-navy hover:bg-brand-navy-light text-white cursor-pointer"
+            onClick={() => toast.success("Changes preview saved")}
+          >
             Save Changes
           </Button>
         </div>

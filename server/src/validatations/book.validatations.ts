@@ -106,7 +106,14 @@ export const searchBooksSchema = z.object({
   isFeatured: z.string().optional(),
 
   sort: z
-    .enum(["createdAt_desc", "publishedDate_desc", "popular"])
+    .enum([
+      "createdAt_desc",
+      "publishedDate_desc",
+      "popular",
+      "price_asc",
+      "price_desc",
+      "rating_desc",
+    ])
     .optional(),
 
   price: z.string().optional(),

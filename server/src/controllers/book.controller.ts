@@ -88,19 +88,50 @@ class BookController {
         query.ratingsAverage = { $gte: minRating, $lte: 5 };
 
       const skip = (parseInt(page) - 1) * parseInt(limit);
+      const limitNum = parseInt(limit);
 
-      let sortOption: Record<string, any> = { createdAt: -1 };
+      // Always keep in-stock books prioritized ahead of out-of-stock items
+      let sortOption: Record<string, 1 | -1> = { createdAt: -1 };
       if (sort === "publishedDate_desc") sortOption = { publishedDate: -1 };
       else if (sort === "popular") sortOption = { "meta.purchases": -1 };
+      else if (sort === "price_asc") sortOption = { price: 1 };
+      else if (sort === "price_desc") sortOption = { price: -1 };
+      else if (sort === "rating_desc") sortOption = { ratingsAverage: -1, ratingsCount: -1 };
 
-      const books = await Book.find(query)
-        .populate("author", "name bio")
-        .populate("categories", "name slug")
-        .skip(skip)
-        .limit(parseInt(limit))
-        .sort(sortOption);
-
-      const total = await Book.countDocuments(query);
+      const [books, total] = await Promise.all([
+        Book.aggregate([
+          { $match: query },
+          {
+            $addFields: {
+              _inStock: { $cond: [{ $gt: ["$stock", 0] }, 1, 0] },
+            },
+          },
+          { $sort: { _inStock: -1, ...sortOption } },
+          { $skip: skip },
+          { $limit: limitNum },
+          { $project: { _inStock: 0 } },
+          {
+            $lookup: {
+              from: "authors",
+              localField: "author",
+              foreignField: "_id",
+              as: "author",
+              pipeline: [{ $project: { name: 1, bio: 1, image: 1, nationality: 1, isFeatured: 1 } }],
+            },
+          },
+          { $unwind: { path: "$author", preserveNullAndEmptyArrays: true } },
+          {
+            $lookup: {
+              from: "categories",
+              localField: "categories",
+              foreignField: "_id",
+              as: "categories",
+              pipeline: [{ $project: { name: 1, slug: 1 } }],
+            },
+          },
+        ]),
+        Book.countDocuments(query),
+      ]);
 
       return res.status(StatusCode.OK).json({ books, total });
     } catch (error) {
@@ -117,7 +148,7 @@ class BookController {
   public getBook = async (req: Request, res: Response) => {
     try {
       const book = await Book.findOne({slug : req.params.slug})
-        .populate("author", "name bio")
+        .populate("author", "name bio fullBio image nationality birthDate website genres awards socialLinks isFeatured")
         .populate("categories", "name slug");
 
       if (!book) {
@@ -163,7 +194,7 @@ class BookController {
         new: true,
         runValidators: true,
       })
-        .populate("author", "name bio")
+        .populate("author", "name bio fullBio image nationality birthDate website genres awards socialLinks isFeatured")
         .populate("categories", "name slug");
 
       if (!book) {

@@ -1,3 +1,12 @@
+import type { Book } from "./book";
+
+export interface AuthorSocialLinks {
+  twitter?: string;
+  instagram?: string;
+  linkedin?: string;
+  goodreads?: string;
+}
+
 /**
  * Represents a book author entity
  */
@@ -5,9 +14,29 @@ export interface Author {
   _id?: string;
   name: string;
   bio?: string;
+  fullBio?: string;
   image?: string;
+  nationality?: string;
+  birthDate?: string;
+  website?: string;
+  email?: string;
+  genres?: string[];
+  awards?: string[];
+  socialLinks?: AuthorSocialLinks;
+  isFeatured?: boolean;
+  booksCount?: number;
   createdAt?: string;
   updatedAt?: string;
+}
+
+/**
+ * Optional query filters for listing authors
+ */
+export interface AuthorQueryParams {
+  search?: string;
+  featured?: boolean;
+  genre?: string;
+  sort?: "featured" | "books" | "name" | "newest";
 }
 
 /**
@@ -16,7 +45,16 @@ export interface Author {
 export interface AuthorCreateInput {
   name: string;
   bio?: string;
+  fullBio?: string;
   image?: string;
+  nationality?: string;
+  birthDate?: string;
+  website?: string;
+  email?: string;
+  genres?: string[];
+  awards?: string[];
+  socialLinks?: AuthorSocialLinks;
+  isFeatured?: boolean;
 }
 
 /**
@@ -35,6 +73,7 @@ export type AuthorUpdateInput = Partial<
  */
 export interface AuthorResponse {
   author: Author;
+  books?: Book[];
   message?: string;
 }
 

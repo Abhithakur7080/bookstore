@@ -1,14 +1,30 @@
 import { Document } from "mongoose";
 
+export interface IAuthorSocialLinks {
+  twitter?: string;
+  instagram?: string;
+  linkedin?: string;
+  goodreads?: string;
+}
+
 /**
  * @interface IAuthor
  * @extends Document
  * @description Represents the structure of an Author document in MongoDB.
  */
 export interface IAuthor extends Document {
-  name: string;         // Author's full name
-  bio?: string;         // Optional biography or short description
-  image?: string;       // Optional profile image URL
-  createdAt: Date;      // Document creation timestamp
-  updatedAt: Date;      // Document update timestamp
+  name: string;
+  bio?: string;
+  fullBio?: string;
+  image?: string;
+  nationality?: string;
+  birthDate?: string;
+  website?: string;
+  email?: string;
+  genres?: string[];
+  awards?: string[];
+  socialLinks?: IAuthorSocialLinks;
+  isFeatured?: boolean;
+  createdAt: Date;
+  updatedAt: Date;
 }

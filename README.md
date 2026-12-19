@@ -1,121 +1,100 @@
-![Tests](https://github.com/Abhithakur7080/bookstore/actions/workflows/test.yml/badge.svg)
+![CI/CD](https://github.com/Abhithakur7080/bookstore/actions/workflows/test.yml/badge.svg)
 
-<h1 align="center" style="font-size: 36px;">
-  <img src="./client/src/assets/thumbnail.png" width="35"/> BOOK STORE
+<h1 align="center">
+  <img src="./client/src/assets/thumbnail.png" width="35" alt="Book Store Logo" /> BOOK STORE
 </h1>
 
-# Welcome to Book Store 
+Full-stack online bookstore built with **React 19 + TypeScript + Tailwind CSS v4 + RTK Query** on the frontend and **Node.js + Express 5 + MongoDB** on the backend, with Stripe Checkout, JWT authentication, and an Admin Console.
 
-This is a full-stack Book Store web application built using the MERN stack. It supports secure user authentication, Stripe payments, and an intuitive UI for users to browse, purchase, and manage books online.
-
-## 🔗 Hosted Link
+## Live Demo
 [Explore Live](https://bookstore-1-f5z3.onrender.com)
 
-## 🚀 Features
+## Architecture
 
-- **Full Stack Integration:** Powered by React.js frontend and Node.js + Express.js backend with MongoDB for robust data storage.
-- **Authentication:** JWT-based secure login/signup system with user roles (admin/user).
-- **Admin Panel:** Admins can add, edit, or delete books, view all orders, and manage inventory efficiently.
-- **Stripe Payments:** Seamless integration with Stripe for secure checkout and payment.
-- **Responsive UI:** Tailwind CSS ensures mobile-first, smooth responsive design across all screen sizes.
-- **Product Management:** Add books with metadata (author, genre, price, stock), edit details, and manage real-time availability.
-- **Cart System:** Users can add books to cart, update quantities, and remove items dynamically.
-- **Order Tracking:** After checkout, users can view their past orders with status updates and book details.
-- **Redux Toolkit Query:** Efficient and structured data fetching with RTK Query for improved app performance.
+```text
+bookstore/
+├── client/                 # Vite + React 19 SPA (port 4000 in dev)
+│   ├── .env.example        # Client env template (VITE_*)
+│   ├── Dockerfile          # Multi-stage Nginx production image
+│   └── nginx.conf          # Gzip, security headers, SPA fallback, /api proxy
+├── server/                 # Express 5 + TypeScript + Mongoose API (port 5000)
+│   ├── .env.example        # Server env template (Mongo, JWT, Stripe, SMTP)
+│   └── Dockerfile          # Multi-stage non-root Node 22 production image
+├── .github/workflows/      # Frozen-lockfile CI (typecheck + build + deploy hook)
+├── docker-compose.yml      # Full local stack (MongoDB 7 + Server + Client)
+└── render.yaml             # Render Infrastructure-as-Code Blueprint
+```
 
-## 🛠️ Tech Stack
+## Quick Start (Local Development)
 
-- React.js  
-- Node.js  
-- Express.js  
-- MongoDB  
-- Redux Toolkit & RTK Query  
-- Stripe API  
-- Tailwind CSS  
-- JWT for Authentication
+### Prerequisites
+- Node.js `>= 22`
+- pnpm `>= 9` (`corepack enable`)
+- MongoDB (local, Atlas, or via `pnpm run docker:mongo`)
 
-## 📸 Screenshots
+### 1. Install Dependencies
+```bash
+pnpm install
+```
 
-#### Home Page
-![Home](https://github.com/user-attachments/assets/a5a65abf-15c2-48ce-bcc7-51d0330f0bfb)
+### 2. Configure Separated Environment Files
+```bash
+pnpm run env:setup
+```
+This creates both files (without overwriting existing ones):
+- `server/.env` — `PORT`, `NODE_ENV`, `MONGO_URI`, `MONGO_DB_NAME`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `FRONTEND_URL`, optional `STRIPE_SECRET_KEY`, and optional `MAIL_*`
+- `client/.env` — `VITE_API_URL=/api`, `VITE_API_PROXY_TARGET=http://localhost:5000`, `VITE_DEV_PORT=4000`
 
+### 3. Run in Development
+```bash
+# Terminal 1 — optional local MongoDB via Docker
+pnpm run docker:mongo
 
-#### Shop Page
-![Shop](https://github.com/user-attachments/assets/d8d49ae3-78a0-4e50-b694-e3ac91ce674b)
+# Terminal 2 — Express API (http://localhost:5000)
+pnpm run dev:server
 
-#### Contact Page
-![Contact](https://github.com/user-attachments/assets/5c4d08e0-7bee-4cbf-8ba9-751845d9b74d)
+# Terminal 3 — Vite SPA (http://localhost:4000, proxies /api -> localhost:5000)
+pnpm run dev:client
+```
 
-#### Cart Page(cart for both guest and user but login requied* to checkout)
-![Cart](https://github.com/user-attachments/assets/a0395f2e-f5e6-4c23-99b4-cfa1bca38a8a)
+Check backend status and env wiring anytime at: `http://localhost:5000/api/health`.
 
-#### Checkout with Stripe
-![Checkout](https://github.com/user-attachments/assets/d1bb58f0-cea5-45dd-b06d-f94efbc2c363)
-
-#### Admin Dashboard
-![Dashboard](https://github.com/user-attachments/assets/bd02bc30-5efa-44b2-aa51-d3048e084991)
-
-
-## 🧩 Installation
-
-To run this project locally:
-
-### 🔐 Backend (Node.js + Express)
+## Docker Compose (Full Stack)
 
 ```bash
-git clone https://github.com/Abhithakur7080/bookstore.git
-cd bookstore/backend
-npm install
-npm run dev
+# Make sure server/.env exists (pnpm run env:setup)
+pnpm run docker:up
 ```
+- **Storefront**: `http://localhost:4000` (Nginx serves SPA & proxies `/api/` to server)
+- **API & Health**: `http://localhost:5000/api/health`
+- **MongoDB**: `localhost:27017` (persisted in `mongo_data` volume)
 
-
-> update all your env
-```env
-# Server
-PORT=your_running_port
-
-# MongoDB
-MONGO_URI=your_db_uri
-MONGO_DB_NAME=your_databse_name
-
-# email for nodemailer
-MAIL_USER=your_user_mail
-MAIL_PASS=your_mail_password
-MAIL_HOST=your_smtp_host
-MAIL_PORT=your_mail_port
-
-# JWT
-JWT_SECRET=your_secret
-JWT_EXPIRATION=your_expiration
-JWT_REFRESH_SECRET=your_secret
-JWT_REFRESH_EXPIRATION=your_expiration
-
-# Frontend
-FRONTEND_URL=your_domain
-
-# Stripe
-STRIPE_SECRET_KEY=your_key
-```
-### 💻 Frontend (React.js)
+Stop services with:
 ```bash
-cd bookstore/frontend
-npm install
-npm run dev
+pnpm run docker:down
 ```
 
-## 🤝 Contributing
+## Workspace Scripts
 
-Contributions are welcome! If you'd like to improve the project:
+| Command | Description |
+| :--- | :--- |
+| `pnpm run env:setup` | Copy `server/.env.example` and `client/.env.example` if missing |
+| `pnpm run dev:server` | Start Express API with hot reload |
+| `pnpm run dev:client` | Start Vite dev server on port 4000 |
+| `pnpm run typecheck` | Run strict TypeScript checks for client & server |
+| `pnpm run build` | Build both client and server bundles |
+| `pnpm run build:client` | Build Vite client to `client/dist` |
+| `pnpm run build:server` | Compile TypeScript server to `server/dist` |
+| `pnpm run lint:client` | Run ESLint across `client/` |
+| `pnpm run docker:mongo` | Start only MongoDB 7 via Docker Compose |
+| `pnpm run docker:up` | Build & launch MongoDB + Server + Client stack |
+| `pnpm run docker:down` | Stop Docker Compose services |
+| `pnpm run start` | Start compiled production server |
 
-1. **Fork** the repository  
-2. **Create a new branch**  
-   ```bash
-   git checkout -b feature/your-feature
-   ```
-3. Commit your changes
-4. Push to your branch
-5. Open a Pull Request
+## Deployment
+
+- **Render Blueprint**: Connect the repo on Render using [render.yaml](./render.yaml). It runs `pnpm install --frozen-lockfile`, builds client & server, generates JWT secrets, and monitors `/api/health`.
+- **GitHub Actions CI/CD**: On every push/PR to `main`, [.github/workflows/test.yml](./.github/workflows/test.yml) cancels stale runs, caches pnpm, verifies strict typechecks and builds, and safely triggers `RENDER_DEPLOY_HOOK` when configured.
 
 ## Contact
-If you have any questions or suggestions regarding this project, feel free to contact us at [abhijeetkumar431323@gmail.com](mailto:abhijeetkumar431323@gmail.com).
+Questions or suggestions? Reach out at [abhijeetkumar431323@gmail.com](mailto:abhijeetkumar431323@gmail.com).

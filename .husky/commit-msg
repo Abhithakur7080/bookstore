@@ -1,4 +1,4 @@
-npx --no -- commitlint --edit ${1} || {
+pnpm exec commitlint --edit "$1" || {
   echo ""
   echo "❌ Invalid commit message format."
   echo "👉 Example: feat: add login feature"

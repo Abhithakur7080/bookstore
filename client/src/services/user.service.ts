@@ -2,13 +2,14 @@ import { createApi } from "@reduxjs/toolkit/query/react";
 import type { GenericResponse } from "@/types/auth";
 import { createCustomBaseQuery } from "./customBaseQuery";
 
-interface User {
+export interface MailUser {
   _id: string;
   email: string;
   fullName?: string;
   role: "admin" | "user";
   phone?: string;
   isVerified?: boolean;
+  createdAt?: string;
   preferences?: {
     newsletterSubscribed?: boolean;
     language?: string;
@@ -17,69 +18,178 @@ interface User {
   };
 }
 
-// Input types
+export type MailTemplateKey =
+  | "blank"
+  | "digest"
+  | "new-releases"
+  | "offer"
+  | "author-spotlight"
+  | "announcement";
+
+export type MailAudience = "subscribers" | "all-users" | "selected" | "custom";
+
+export interface MailCampaign {
+  _id: string;
+  subject: string;
+  previewText?: string;
+  html: string;
+  bodyText?: string;
+  template: MailTemplateKey;
+  audience: MailAudience;
+  recipients: string[];
+  sentCount: number;
+  failedCount: number;
+  status: "draft" | "sent" | "partial" | "failed";
+  sentAt?: string;
+  errorSummary?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface NewsletterSubscribersPayload {
+  count: number;
+  subscribers: MailUser[];
+  allUsersCount?: number;
+  allUsers?: MailUser[];
+  mailConfigured?: boolean;
+  data?: { count: number; subscribers: MailUser[] };
+}
+
+export interface MailCampaignsResponse {
+  campaigns: MailCampaign[];
+  total: number;
+  mailConfigured: boolean;
+}
+
 interface ToggleNewsletterInput {
   subscribed: boolean;
 }
 
-interface SendNewsletterInput {
+export interface SendNewsletterInput {
   subject: string;
   html: string;
+  previewText?: string;
+  bodyText?: string;
+  template?: MailTemplateKey;
+  audience?: MailAudience;
+  recipients?: string[];
+  draftId?: string;
+  isTest?: boolean;
+  testEmail?: string;
+}
+
+export interface SaveDraftInput {
+  _id?: string;
+  subject: string;
+  html: string;
+  previewText?: string;
+  bodyText?: string;
+  template?: MailTemplateKey;
+  audience?: MailAudience;
+  recipients?: string[];
+}
+
+export interface SendNewsletterResponse {
+  message: string;
+  sentCount?: number;
+  failedCount?: number;
+  campaign?: MailCampaign;
 }
 
 export const userApi = createApi({
   reducerPath: "userApi",
   baseQuery: createCustomBaseQuery("/user"),
+  tagTypes: ["Subscribers", "Campaigns"],
   endpoints: (builder) => ({
-    // 1️⃣ Get current authenticated user's profile
-    me: builder.query<GenericResponse<User>, void>({
+    me: builder.query<GenericResponse<MailUser>, void>({
       query: () => ({
         url: "/",
         method: "GET",
       }),
     }),
 
-    // 2️⃣ Toggle newsletter subscription (for users)
-    toggleNewsletter: builder.mutation<GenericResponse<{ subscribed: boolean }>, ToggleNewsletterInput>({
+    toggleNewsletter: builder.mutation<
+      GenericResponse<{ subscribed: boolean }>,
+      ToggleNewsletterInput
+    >({
       query: (data) => ({
         url: "/newsletter/toggle",
         method: "POST",
         body: data,
       }),
+      invalidatesTags: ["Subscribers"],
     }),
 
-    // 3️⃣ Send newsletter to subscribers (admin only)
-    sendNewsletter: builder.mutation<GenericResponse<null>, SendNewsletterInput>({
+    sendNewsletter: builder.mutation<SendNewsletterResponse, SendNewsletterInput>({
       query: (data) => ({
         url: "/newsletter/send",
         method: "POST",
         body: data,
       }),
+      invalidatesTags: ["Campaigns"],
     }),
 
-    // 4️⃣ Get a specific user by ID (admin only)
-    getUser: builder.query<GenericResponse<User>, string>({
+    getUser: builder.query<GenericResponse<MailUser>, string>({
       query: (userId) => ({
         url: `/${userId}`,
         method: "GET",
       }),
     }),
 
-    // 5️⃣ Get all users (admin only)
-    getAllUsers: builder.query<GenericResponse<User[]>, void>({
+    getAllUsers: builder.query<GenericResponse<MailUser[]>, void>({
       query: () => ({
         url: "/all",
         method: "GET",
       }),
     }),
-    // Add this inside endpoints: (builder) => ({ ... })
-getNewsletterSubscribers: builder.query<
-  GenericResponse<{ count: number; subscribers: User[] }>, void>({
-  query: () => ({
-    url: "/newsletter/subscribers",
-    method: "GET",
-  }),
-}),
+
+    getNewsletterSubscribers: builder.query<NewsletterSubscribersPayload, void>({
+      query: () => ({
+        url: "/newsletter/subscribers",
+        method: "GET",
+      }),
+      providesTags: ["Subscribers"],
+    }),
+
+    adminToggleSubscriber: builder.mutation<
+      { message: string; user: MailUser },
+      { userId: string; subscribed: boolean }
+    >({
+      query: ({ userId, subscribed }) => ({
+        url: `/mail/subscribers/${userId}`,
+        method: "PATCH",
+        body: { subscribed },
+      }),
+      invalidatesTags: ["Subscribers"],
+    }),
+
+    getMailCampaigns: builder.query<MailCampaignsResponse, void>({
+      query: () => ({
+        url: "/mail/campaigns",
+        method: "GET",
+      }),
+      providesTags: ["Campaigns"],
+    }),
+
+    saveMailDraft: builder.mutation<
+      { message: string; campaign: MailCampaign },
+      SaveDraftInput
+    >({
+      query: ({ _id, ...body }) => ({
+        url: _id ? `/mail/drafts/${_id}` : "/mail/drafts",
+        method: _id ? "PUT" : "POST",
+        body,
+      }),
+      invalidatesTags: ["Campaigns"],
+    }),
+
+    deleteMailCampaign: builder.mutation<{ message: string }, string>({
+      query: (id) => ({
+        url: `/mail/campaigns/${id}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: ["Campaigns"],
+    }),
   }),
 });
 
@@ -89,5 +199,9 @@ export const {
   useSendNewsletterMutation,
   useGetUserQuery,
   useGetAllUsersQuery,
-  useGetNewsletterSubscribersQuery
+  useGetNewsletterSubscribersQuery,
+  useAdminToggleSubscriberMutation,
+  useGetMailCampaignsQuery,
+  useSaveMailDraftMutation,
+  useDeleteMailCampaignMutation,
 } = userApi;

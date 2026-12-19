@@ -7,7 +7,8 @@ import { bookApi } from "./book.service";
 import { cartApi } from "./cart.service";
 import { contactApi } from "./contact.service";
 import { orderApi } from "./order.service";
-import cartReducer from "@/features/cartSlice"; 
+import { reviewApi } from "./review.service";
+import cartReducer from "@/features/cartSlice";
 
 /**
  * Redux store configuration using RTK (Redux Toolkit)
@@ -15,10 +16,7 @@ import cartReducer from "@/features/cartSlice";
  */
 export const store = configureStore({
   reducer: {
-    // Custom reducer for cart state
     cart: cartReducer,
-
-    // Inject API reducers for RTK Query
     [authApi.reducerPath]: authApi.reducer,
     [userApi.reducerPath]: userApi.reducer,
     [categoryApi.reducerPath]: categoryApi.reducer,
@@ -27,9 +25,9 @@ export const store = configureStore({
     [cartApi.reducerPath]: cartApi.reducer,
     [contactApi.reducerPath]: contactApi.reducer,
     [orderApi.reducerPath]: orderApi.reducer,
+    [reviewApi.reducerPath]: reviewApi.reducer,
   },
 
-  // Adds middleware for each RTK Query API to handle caching, invalidation, polling, etc.
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware().concat(
       authApi.middleware,
@@ -39,12 +37,10 @@ export const store = configureStore({
       bookApi.middleware,
       cartApi.middleware,
       contactApi.middleware,
-      orderApi.middleware
+      orderApi.middleware,
+      reviewApi.middleware
     ),
 });
 
-/**
- * Types for accessing state and dispatch with TypeScript
- */
 export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;

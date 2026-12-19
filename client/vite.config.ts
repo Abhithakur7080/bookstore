@@ -1,11 +1,13 @@
-import path from "path"
-import tailwindcss from "@tailwindcss/vite"
-import react from "@vitejs/plugin-react"
-import { defineConfig } from "vite"
+import path from "path";
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import { defineConfig, loadEnv } from "vite";
 
-export default defineConfig(({ _, mode }) => {
-  const isProduction = mode === 'production'
-  const isDevelopment = mode === 'development'
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "");
+  const isProduction = mode === "production";
+  const isDevelopment = mode === "development";
+  const apiProxyTarget = env.VITE_API_PROXY_TARGET || "http://localhost:5000";
 
   return {
     plugins: [react(), tailwindcss()],
@@ -15,35 +17,42 @@ export default defineConfig(({ _, mode }) => {
       },
     },
     server: {
-      port: 4000,
-      host: isDevelopment ? 'localhost' : '0.0.0.0', // localhost for dev, 0.0.0.0 for containers
+      port: Number(env.VITE_DEV_PORT) || 4000,
+      host: isDevelopment ? "localhost" : "0.0.0.0",
       strictPort: true,
-      open: isDevelopment, // Only open browser in development
+      open: isDevelopment,
+      proxy: {
+        "/api": {
+          target: apiProxyTarget,
+          changeOrigin: true,
+          secure: false,
+        },
+      },
     },
     preview: {
-      port: parseInt(process.env.PORT || '10000'), // Use Render's PORT env var
-      host: '0.0.0.0', // Always bind to 0.0.0.0 for preview/production
+      port: parseInt(process.env.PORT || "10000", 10),
+      host: "0.0.0.0",
       strictPort: true,
       allowedHosts: [
-        'bookstore-client-6l1s.onrender.com', // Your current domain
-        '.onrender.com', // Allow any onrender.com subdomain
-        'localhost', // Allow localhost for local testing
+        "bookstore-client-6l1s.onrender.com",
+        ".onrender.com",
+        "localhost",
       ],
     },
     build: {
-      outDir: 'dist',
-      sourcemap: !isProduction, // Sourcemaps only in dev
+      outDir: "dist",
+      sourcemap: !isProduction,
       minify: isProduction,
       chunkSizeWarningLimit: 1000,
       rollupOptions: {
         output: {
           manualChunks: {
-            'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-            'ui-vendor': ['lucide-react'],
-            'redux-vendor': ['@reduxjs/toolkit', 'react-redux'],
+            "react-vendor": ["react", "react-dom", "react-router-dom"],
+            "ui-vendor": ["lucide-react"],
+            "redux-vendor": ["@reduxjs/toolkit", "react-redux"],
           },
         },
       },
     },
-  }
-})
+  };
+});

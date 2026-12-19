@@ -21,9 +21,9 @@ export const addToCartSchema = z.object({
  */
 export const mergeCartSchema = z.array(
   z.object({
-    product: z.custom<Record<string, any>>(), 
+    product: z.custom<Record<string, any>>(),
     quantity: z.number().int().min(1, "Quantity must be at least 1"),
-    addedAt: z.string().datetime("Invalid date format"),
+    addedAt: z.string().optional(),
   })
 );
 export type MergeCart = z.infer<typeof mergeCartSchema>;

@@ -4,6 +4,7 @@ import type {
   AuthorResponse,
   AuthorCreateInput,
   AuthorUpdateInput,
+  AuthorQueryParams,
 } from "@/types/author";
 import type { MessageResponse } from "@/types/custom";
 import { createCustomBaseQuery } from "./customBaseQuery";
@@ -12,25 +13,33 @@ import { createCustomBaseQuery } from "./customBaseQuery";
  * RTK Query API slice for author-related operations
  */
 export const authorApi = createApi({
-  reducerPath: "authorApi", // Unique key to identify this slice
-  baseQuery: createCustomBaseQuery("/author"),  // Custom base query with /author as prefix
-  tagTypes: ["Author"], // Used for caching and invalidation
+  reducerPath: "authorApi",
+  baseQuery: createCustomBaseQuery("/author"),
+  tagTypes: ["Author"],
   endpoints: (builder) => ({
-    
     /**
-     * Fetch all authors
+     * Fetch all authors with optional filters
      */
-    getAuthors: builder.query<AuthorListResponse, void>({
-      query: () => "/",
-      providesTags: ["Author"], // Re-fetch if "Author" tag is invalidated
+    getAuthors: builder.query<AuthorListResponse, AuthorQueryParams | void>({
+      query: (params) => {
+        if (!params) return "/";
+        const searchParams = new URLSearchParams();
+        if (params.search?.trim()) searchParams.set("search", params.search.trim());
+        if (params.featured) searchParams.set("featured", "true");
+        if (params.genre && params.genre !== "all") searchParams.set("genre", params.genre);
+        if (params.sort) searchParams.set("sort", params.sort);
+        const qs = searchParams.toString();
+        return qs ? `/?${qs}` : "/";
+      },
+      providesTags: ["Author"],
     }),
 
     /**
-     * Fetch a single author by ID
+     * Fetch a single author by ID (including their books)
      */
     getAuthor: builder.query<AuthorResponse, string>({
       query: (id) => `/${id}`,
-      providesTags: (_result, _error, id) => [{ type: "Author", id }], // Tag this author by ID
+      providesTags: (_result, _error, id) => [{ type: "Author", id }],
     }),
 
     /**
@@ -42,7 +51,7 @@ export const authorApi = createApi({
         method: "POST",
         body: data,
       }),
-      invalidatesTags: ["Author"], // Invalidate list to refetch authors
+      invalidatesTags: ["Author"],
     }),
 
     /**
@@ -50,11 +59,14 @@ export const authorApi = createApi({
      */
     updateAuthor: builder.mutation<AuthorResponse, AuthorUpdateInput>({
       query: (data) => ({
-        url: `/${data._id}`, // Use _id to build dynamic route
+        url: `/${data._id}`,
         method: "PUT",
         body: data,
       }),
-      invalidatesTags: (_result, _error, { _id }) => [{ type: "Author", id: _id }],
+      invalidatesTags: (_result, _error, { _id }) => [
+        "Author",
+        { type: "Author", id: _id },
+      ],
     }),
 
     /**
@@ -65,12 +77,11 @@ export const authorApi = createApi({
         url: `/${id}`,
         method: "DELETE",
       }),
-      invalidatesTags: ["Author"], // Invalidate list to refetch
+      invalidatesTags: ["Author"],
     }),
   }),
 });
 
-// Auto-generated React hooks for consuming endpoints in components
 export const {
   useGetAuthorsQuery,
   useGetAuthorQuery,
