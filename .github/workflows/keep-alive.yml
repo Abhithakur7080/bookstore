@@ -1,0 +1,37 @@
+name: Keep Alive — Render Health Check
+
+on:
+  schedule:
+    # Ping every 10 minutes to reduce Render free-tier cold starts
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    name: Ping /api/health
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      APP_URL: ${{ vars.APP_URL || secrets.APP_URL }}
+
+    steps:
+      - name: Ping health endpoint
+        if: env.APP_URL != ''
+        run: |
+          TARGET="${APP_URL%/}/api/health"
+          echo "Pinging $TARGET ..."
+          STATUS=$(curl -sS -o /dev/null -w "%{http_code}" --max-time 45 "$TARGET" || true)
+          echo "Response HTTP status: $STATUS"
+          if [ "$STATUS" -ge 200 ] && [ "$STATUS" -lt 400 ]; then
+            echo "Service is awake."
+          else
+            echo "Warning: service returned HTTP $STATUS (may be waking up)."
+          fi
+
+      - name: Skip notice when APP_URL is unset
+        if: env.APP_URL == ''
+        run: echo "APP_URL repository variable/secret is not set; skipping health ping."
