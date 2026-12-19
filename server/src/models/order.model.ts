@@ -27,6 +27,8 @@ const orderSchema = new Schema<IOrder>(
       default: "pending",
     },
     totalAmount: { type: Number, required: true },
+    couponCode: { type: String, trim: true, uppercase: true },
+    discountAmount: { type: Number, default: 0 },
     status: {
       type: String,
       enum: ["placed", "processing", "shipped", "delivered"],

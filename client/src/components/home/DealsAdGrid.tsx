@@ -39,10 +39,10 @@ const dealCards = [
 ];
 
 const coupons = [
-  { code: "READ10", offer: "10% off preview code", desc: "On orders above ₹699" },
-  { code: "FREESHIP", offer: "Free standard delivery", desc: "Auto-applied on ₹500+" },
-  { code: "TECH15", offer: "15% off tech picks", desc: "Engineering & AI books" },
-  { code: "WELCOME50", offer: "₹50 welcome benefit", desc: "For first-time readers" },
+  { code: "READ10", offer: "10% off your order", desc: "Min. order ₹699 (up to ₹400)" },
+  { code: "FREESHIP", offer: "Free standard delivery", desc: "Waives ₹49 shipping fee" },
+  { code: "TECH15", offer: "15% off catalog picks", desc: "Min. order ₹299 (up to ₹500)" },
+  { code: "WELCOME50", offer: "Flat ₹50 off", desc: "Min. order ₹199" },
 ];
 
 const DealsAdGrid = () => {
@@ -51,8 +51,13 @@ const DealsAdGrid = () => {
   const handleCopy = async (code: string) => {
     try {
       await navigator.clipboard.writeText(code);
+      try {
+        localStorage.setItem("activeCouponCode", code);
+      } catch {
+        // ignore storage errors
+      }
       setCopiedCode(code);
-      toast.success(`Code ${code} copied (demo offer code)`);
+      toast.success(`Code ${code} copied — ready to apply in Cart & Checkout`);
       setTimeout(() => setCopiedCode(null), 1800);
     } catch {
       toast.error("Could not copy code");
@@ -153,8 +158,8 @@ const DealsAdGrid = () => {
               );
             })}
           </div>
-          <p className="text-[11px] text-slate-400 text-right">
-            * Free shipping over ₹500 applies automatically in Cart & Checkout. Other promo codes shown are showcase previews.
+          <p className="text-[11px] text-slate-500 text-right">
+            * Free shipping over ₹500 applies automatically. Click any code above to copy and apply it in Cart or Checkout.
           </p>
         </div>
       </div>

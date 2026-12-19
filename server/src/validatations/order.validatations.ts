@@ -19,7 +19,14 @@ export const ShippingDetailsSchema = z.object({
 export const CreateCheckoutSessionSchema = z.object({
   items: mergeCartSchema,
   totalAmount: z.number().min(1, "Total must be greater than zero"),
+  couponCode: z.string().trim().max(40).optional(),
   ...ShippingDetailsSchema.shape,
+});
+
+// 👇 For validateCoupon
+export const ValidateCouponSchema = z.object({
+  code: z.string().trim().min(1, "Enter a promo code").max(40),
+  subtotal: z.number().min(0),
 });
 
 // 👇 For completeStripeOrder (sessionId comes from frontend)

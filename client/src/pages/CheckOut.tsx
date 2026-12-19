@@ -32,6 +32,11 @@ import {
 } from "@/services/order.service";
 import toast from "react-hot-toast";
 import { BookCover } from "@/components/shared/BookCover";
+import {
+  COUPON_STORAGE_KEY,
+  PromoCodeBox,
+  type AppliedCoupon,
+} from "@/components/shared/PromoCodeBox";
 import { calculateShipping, formatINR } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -54,6 +59,7 @@ const CheckoutPage = () => {
 
   const [paymentType, setPaymentType] = useState<"stripe" | "cod">("stripe");
   const [submitting, setSubmitting] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
 
   const cart = data?.items ?? [];
 
@@ -73,8 +79,13 @@ const CheckoutPage = () => {
         item.quantity,
     0
   );
-  const shipping = calculateShipping(subtotal);
-  const total = subtotal + shipping;
+  const baseShipping = calculateShipping(subtotal);
+  const shipping =
+    appliedCoupon?.shippingOverride !== undefined
+      ? appliedCoupon.shippingOverride
+      : baseShipping;
+  const discountAmount = appliedCoupon?.discountAmount ?? 0;
+  const total = Math.max(1, subtotal - discountAmount + shipping);
 
   const onSubmit = async (values: CheckoutFormData) => {
     if (cart.length === 0) return;
@@ -87,7 +98,13 @@ const CheckoutPage = () => {
           name: values.name,
           address: values.address,
           totalAmount: total,
+          couponCode: appliedCoupon?.code,
         }).unwrap();
+        try {
+          localStorage.removeItem(COUPON_STORAGE_KEY);
+        } catch {
+          // ignore
+        }
         await refetchCart();
         toast.success("Order placed with Cash on Delivery!");
         navigate("/orders");
@@ -97,7 +114,13 @@ const CheckoutPage = () => {
           name: values.name,
           address: values.address,
           totalAmount: total,
+          couponCode: appliedCoupon?.code,
         }).unwrap();
+        try {
+          localStorage.removeItem(COUPON_STORAGE_KEY);
+        } catch {
+          // ignore
+        }
         window.location.href = res.url;
       }
     } catch (err) {
@@ -379,6 +402,12 @@ const CheckoutPage = () => {
 
                 <Separator />
 
+                <PromoCodeBox
+                  subtotal={subtotal}
+                  applied={appliedCoupon}
+                  onApply={setAppliedCoupon}
+                />
+
                 <div className="space-y-2.5 text-sm">
                   <div className="flex justify-between text-slate-600">
                     <span>Subtotal</span>
@@ -386,6 +415,14 @@ const CheckoutPage = () => {
                       {formatINR(subtotal)}
                     </span>
                   </div>
+                  {discountAmount > 0 && appliedCoupon && (
+                    <div className="flex justify-between text-emerald-700">
+                      <span>Promo ({appliedCoupon.code})</span>
+                      <span className="font-semibold tabular-nums">
+                        -{formatINR(discountAmount)}
+                      </span>
+                    </div>
+                  )}
                   <div className="flex justify-between text-slate-600">
                     <span>Shipping</span>
                     <span

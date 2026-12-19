@@ -9,6 +9,9 @@ const asyncHandler =
   (req: Request, res: Response, next: NextFunction) =>
     Promise.resolve(fn(req, res, next)).catch(next);
 
+// Public promo code validation (guests can preview discounts in Cart)
+router.post("/validate-coupon", asyncHandler(orderController.validateCoupon));
+
 // Protected Routes
 router.use(
   authenticate as (req: Request, res: Response, next: NextFunction) => void

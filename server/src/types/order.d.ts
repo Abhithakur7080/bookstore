@@ -14,6 +14,8 @@ export interface IOrder extends Document {
   paymentMethod: "cod" | "stripe";
   paymentStatus: "pending" | "paid" | "failed";
   totalAmount: number;
+  couponCode?: string;
+  discountAmount?: number;
   status: "placed" | "processing" | "shipped" | "delivered";
   stripeSessionId?: string;
 }

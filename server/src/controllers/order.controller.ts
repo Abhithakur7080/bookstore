@@ -10,7 +10,9 @@ import { MergeCart } from "../validatations/cart.validatation";
 import {
   CompleteStripeOrderSchema,
   CreateCheckoutSessionSchema,
+  ValidateCouponSchema,
 } from "../validatations/order.validatations";
+import { evaluateCoupon } from "../utils/coupons";
 
 const FREE_SHIPPING_THRESHOLD = 500;
 const STANDARD_SHIPPING_FEE = 49;
@@ -23,6 +25,43 @@ const getEffectivePrice = (product: Record<string, any> | undefined): number => 
 };
 
 class OrderController {
+  /**
+   * Public: Validate a promo/coupon code against the current cart subtotal
+   */
+  public validateCoupon = async (req: Request, res: Response) => {
+    const result = ValidateCouponSchema.safeParse(req.body);
+    if (!result.success) {
+      return res
+        .status(StatusCode.BadRequest)
+        .json({ message: "Please provide a valid promo code and subtotal" });
+    }
+
+    const { code, subtotal } = result.data;
+    const baseShipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
+    const evaluation = evaluateCoupon(code, subtotal, baseShipping);
+
+    if (!evaluation.valid) {
+      return res
+        .status(StatusCode.BadRequest)
+        .json({ valid: false, message: evaluation.error });
+    }
+
+    const shipping =
+      evaluation.shippingOverride !== undefined
+        ? evaluation.shippingOverride
+        : baseShipping;
+
+    return res.status(StatusCode.OK).json({
+      valid: true,
+      code: evaluation.code,
+      label: evaluation.label,
+      discountAmount: evaluation.discountAmount,
+      shipping,
+      total: Math.max(1, subtotal - evaluation.discountAmount + shipping),
+      message: `Promo code ${evaluation.code} applied!`,
+    });
+  };
+
   /**
    * Create Stripe checkout session (stores pending Order in DB to avoid metadata truncation)
    */
@@ -42,7 +81,7 @@ class OrderController {
           .json({ errors: extractZodErrors(result.error.errors) });
       }
 
-      const { items, name, address } = result.data;
+      const { items, name, address, couponCode } = result.data;
       const userId = req.user.id;
 
       if (!items.length) {
@@ -55,8 +94,24 @@ class OrderController {
         (sum, item) => sum + getEffectivePrice(item.product) * item.quantity,
         0
       );
-      const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
-      const computedTotal = subtotal + shipping;
+      const baseShipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
+      let shipping = baseShipping;
+      let discountAmount = 0;
+      let appliedCode: string | undefined;
+
+      if (couponCode?.trim()) {
+        const evalRes = evaluateCoupon(couponCode, subtotal, baseShipping);
+        if (!evalRes.valid) {
+          return res.status(StatusCode.BadRequest).json({ message: evalRes.error });
+        }
+        appliedCode = evalRes.code;
+        discountAmount = evalRes.discountAmount;
+        if (evalRes.shippingOverride !== undefined) {
+          shipping = evalRes.shippingOverride;
+        }
+      }
+
+      const computedTotal = Math.max(1, subtotal - discountAmount + shipping);
 
       // Save pending order first so Stripe metadata only needs the orderId
       const pendingOrder = await this.createOrder({
@@ -65,6 +120,8 @@ class OrderController {
         name,
         address,
         totalAmount: computedTotal,
+        couponCode: appliedCode,
+        discountAmount,
         paymentMethod: "stripe",
         paymentStatus: "pending",
       });
@@ -94,16 +151,29 @@ class OrderController {
       }
 
       const stripe = getStripe();
+      let discounts: { coupon: string }[] | undefined;
+      if (discountAmount > 0 && appliedCode) {
+        const stripeCoupon = await stripe.coupons.create({
+          amount_off: Math.round(discountAmount * 100),
+          currency: "inr",
+          duration: "once",
+          name: `Promo ${appliedCode}`,
+        });
+        discounts = [{ coupon: stripeCoupon.id }];
+      }
+
       const session = await stripe.checkout.sessions.create({
         payment_method_types: ["card"],
         mode: "payment",
         line_items,
+        ...(discounts ? { discounts } : {}),
         success_url: `${serverConfig.frontendUrl}/payment?success=true&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${serverConfig.frontendUrl}/payment?success=false&cancelled=true`,
         customer_email: req.user.email,
         metadata: {
           orderId: String(pendingOrder._id),
           userId: String(userId),
+          ...(appliedCode ? { couponCode: appliedCode } : {}),
         },
       });
 
@@ -190,7 +260,7 @@ class OrderController {
           .json({ errors: extractZodErrors(result.error.errors) });
       }
 
-      const { items, name, address } = result.data;
+      const { items, name, address, couponCode } = result.data;
       const userId = req.user.id;
 
       if (!items.length) {
@@ -203,8 +273,24 @@ class OrderController {
         (sum, item) => sum + getEffectivePrice(item.product) * item.quantity,
         0
       );
-      const shipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
-      const computedTotal = subtotal + shipping;
+      const baseShipping = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : STANDARD_SHIPPING_FEE;
+      let shipping = baseShipping;
+      let discountAmount = 0;
+      let appliedCode: string | undefined;
+
+      if (couponCode?.trim()) {
+        const evalRes = evaluateCoupon(couponCode, subtotal, baseShipping);
+        if (!evalRes.valid) {
+          return res.status(StatusCode.BadRequest).json({ message: evalRes.error });
+        }
+        appliedCode = evalRes.code;
+        discountAmount = evalRes.discountAmount;
+        if (evalRes.shippingOverride !== undefined) {
+          shipping = evalRes.shippingOverride;
+        }
+      }
+
+      const computedTotal = Math.max(1, subtotal - discountAmount + shipping);
 
       const order = await this.createOrder({
         userId,
@@ -212,6 +298,8 @@ class OrderController {
         name,
         address,
         totalAmount: computedTotal,
+        couponCode: appliedCode,
+        discountAmount,
         paymentMethod: "cod",
         paymentStatus: "pending",
       });
@@ -237,6 +325,8 @@ class OrderController {
     name,
     address,
     totalAmount,
+    couponCode,
+    discountAmount = 0,
     paymentMethod,
     paymentStatus,
     stripeSessionId,
@@ -246,6 +336,8 @@ class OrderController {
     name: string;
     address: string;
     totalAmount: number;
+    couponCode?: string;
+    discountAmount?: number;
     paymentMethod: "cod" | "stripe";
     paymentStatus: "pending" | "paid";
     stripeSessionId?: string;
@@ -264,6 +356,8 @@ class OrderController {
       paymentMethod,
       paymentStatus,
       totalAmount,
+      couponCode,
+      discountAmount,
       status: "placed",
       stripeSessionId,
     });

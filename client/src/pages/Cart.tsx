@@ -25,6 +25,10 @@ import {
 import { BookCover } from "@/components/shared/BookCover";
 import { ConfirmDialog } from "@/components/shared/ConfirmDialog";
 import {
+  PromoCodeBox,
+  type AppliedCoupon,
+} from "@/components/shared/PromoCodeBox";
+import {
   calculateShipping,
   formatINR,
   FREE_SHIPPING_THRESHOLD,
@@ -44,6 +48,7 @@ const CartPage = () => {
 
   const [busyId, setBusyId] = useState<string | null>(null);
   const [clearDialogOpen, setClearDialogOpen] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<AppliedCoupon | null>(null);
 
   const handleQuantityChange = async (id: string, newQuantity: number) => {
     if (newQuantity < 1) return;
@@ -115,8 +120,13 @@ const CartPage = () => {
         item.quantity,
     0
   );
-  const shipping = calculateShipping(subtotal);
-  const total = subtotal + shipping;
+  const baseShipping = calculateShipping(subtotal);
+  const shipping =
+    appliedCoupon?.shippingOverride !== undefined
+      ? appliedCoupon.shippingOverride
+      : baseShipping;
+  const discountAmount = appliedCoupon?.discountAmount ?? 0;
+  const total = Math.max(1, subtotal - discountAmount + shipping);
   const remainingForFreeShipping = Math.max(
     0,
     FREE_SHIPPING_THRESHOLD - subtotal
@@ -348,6 +358,12 @@ const CartPage = () => {
                 Order Summary
               </h2>
 
+              <PromoCodeBox
+                subtotal={subtotal}
+                applied={appliedCoupon}
+                onApply={setAppliedCoupon}
+              />
+
               <div className="space-y-3 text-sm">
                 <div className="flex justify-between text-slate-600">
                   <span>Subtotal ({totalCount} items)</span>
@@ -355,6 +371,14 @@ const CartPage = () => {
                     {formatINR(subtotal)}
                   </span>
                 </div>
+                {discountAmount > 0 && appliedCoupon && (
+                  <div className="flex justify-between text-emerald-700">
+                    <span>Promo ({appliedCoupon.code})</span>
+                    <span className="font-semibold tabular-nums">
+                      -{formatINR(discountAmount)}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between text-slate-600">
                   <span>Standard Shipping</span>
                   <span

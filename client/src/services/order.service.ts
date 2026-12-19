@@ -31,6 +31,8 @@ export interface OrderDTO {
   paymentMethod: "cod" | "stripe";
   paymentStatus: "pending" | "paid" | "failed";
   totalAmount: number;
+  couponCode?: string;
+  discountAmount?: number;
   status: "placed" | "processing" | "shipped" | "delivered";
   stripeSessionId?: string;
   createdAt: string;
@@ -42,6 +44,17 @@ interface OrderMutationPayload {
   name: string;
   address: string;
   totalAmount: number;
+  couponCode?: string;
+}
+
+export interface ValidateCouponResponse {
+  valid: boolean;
+  code: string;
+  label?: string;
+  discountAmount: number;
+  shipping: number;
+  total: number;
+  message: string;
 }
 
 export const orderApi = createApi({
@@ -52,6 +65,17 @@ export const orderApi = createApi({
     getMyOrders: builder.query<{ orders: OrderDTO[] }, void>({
       query: () => "/",
       providesTags: ["Order"],
+    }),
+
+    validateCoupon: builder.mutation<
+      ValidateCouponResponse,
+      { code: string; subtotal: number }
+    >({
+      query: (body) => ({
+        url: "/validate-coupon",
+        method: "POST",
+        body,
+      }),
     }),
 
     createPaymentIntent: builder.mutation<
@@ -105,6 +129,7 @@ export const orderApi = createApi({
 
 export const {
   useGetMyOrdersQuery,
+  useValidateCouponMutation,
   useCreatePaymentIntentMutation,
   usePlaceCODOrderMutation,
   useCreateCheckoutSessionMutation,
