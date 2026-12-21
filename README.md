@@ -95,6 +95,23 @@ pnpm run docker:down
 
 - **Render Blueprint**: Connect the repo on Render using [render.yaml](./render.yaml). It runs `pnpm install --frozen-lockfile`, builds client & server, generates JWT secrets, and monitors `/api/health`.
 - **GitHub Actions CI/CD**: On every push/PR to `main`, [.github/workflows/test.yml](./.github/workflows/test.yml) cancels stale runs, caches pnpm, verifies strict typechecks and builds, and safely triggers `RENDER_DEPLOY_HOOK` when configured.
+- Full instructions and troubleshooting live in [DEPLOYMENT.md](./DEPLOYMENT.md).
+
+## Documentation & Policies
+
+| Document | Purpose |
+| :--- | :--- |
+| [CONTRIBUTING.md](./CONTRIBUTING.md) | Local setup, Conventional Commits, PR checklist |
+| [ENVIRONMENT.md](./ENVIRONMENT.md) | All `server/.env`, `client/.env`, Render, and GitHub Actions keys & secrets |
+| [DEPLOYMENT.md](./DEPLOYMENT.md) | Render Blueprint, Docker Compose, CI/CD, and keep-alive setup |
+| [SECURITY.md](./SECURITY.md) | Private vulnerability reporting and security practices |
+| [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md) | Community standards (Contributor Covenant v2.1) |
+| [CHANGELOG.md](./CHANGELOG.md) | Notable project changes and history |
+| [LICENSE](./LICENSE) | MIT License |
+
+## License
+
+This project is licensed under the [MIT License](./LICENSE) — Copyright © 2025 Abhijeet Kumar.
 
 ## Contact
 Questions or suggestions? Reach out at [abhijeetkumar431323@gmail.com](mailto:abhijeetkumar431323@gmail.com).
